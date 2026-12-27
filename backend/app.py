@@ -352,6 +352,8 @@ def _save_session(session_id: str, session: dict) -> None:
 
 
 def _load_session(session_id: str, *, refresh: bool = False) -> Optional[dict]:
+    # Another Lambda copy may have trained this session since we cached it, so anything
+    # that uses or changes the network must pass refresh=True.
     cached = _cache_get(session_id)
     if cached is not None and not refresh:
         return cached
@@ -359,7 +361,7 @@ def _load_session(session_id: str, *, refresh: bool = False) -> Optional[dict]:
         payload = _local_sessions.get(session_id)
     else:
         aws = _get_aws()
-        resp = aws["sessions"].get_item(Key={"session_id": session_id})
+        resp = aws["sessions"].get_item(Key={"session_id": session_id}, ConsistentRead=True)
         item = resp.get("Item")
         if item is None:
             return None
@@ -473,7 +475,7 @@ class TrainResponse(BaseModel):
 
 @app.post("/train", response_model=TrainResponse)
 def train_model(request: TrainRequest):
-    session = _load_session(request.session_id)
+    session = _load_session(request.session_id, refresh=True)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found. Call /init_model first.")
 
@@ -572,7 +574,7 @@ class SetWeightResponse(BaseModel):
 def set_weight(request: SetWeightRequest):
     if not np.isfinite(request.new_value):
         raise HTTPException(status_code=400, detail="Weight must be finite.")
-    session = _load_session(request.session_id)
+    session = _load_session(request.session_id, refresh=True)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found. Call /init_model first.")
 
@@ -621,7 +623,7 @@ class PredictResponse(BaseModel):
 
 @app.post("/predict", response_model=PredictResponse)
 def predict(request: PredictRequest):
-    session = _load_session(request.session_id)
+    session = _load_session(request.session_id, refresh=True)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found. Call /init_model first.")
     if len(request.pixels) != 784:
@@ -862,7 +864,7 @@ def submit_assignment(code: str, request: AssignmentSubmitRequest):
     if item is None:
         raise HTTPException(status_code=404, detail="Assignment not found.")
 
-    session = _load_session(request.session_id)
+    session = _load_session(request.session_id, refresh=True)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found. Train a model first.")
     if session["dataset"] != item["dataset"]:
