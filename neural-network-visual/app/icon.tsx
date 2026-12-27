@@ -1,6 +1,6 @@
 import { ImageResponse } from "next/og";
 
-export const size = { width: 32, height: 32 };
+export const size = { width: 96, height: 96 };
 export const contentType = "image/png";
 
 export default function Icon() {
@@ -8,16 +8,16 @@ export default function Icon() {
     (
       <div
         style={{
-          width: 32,
-          height: 32,
-          borderRadius: 6,
+          width: 96,
+          height: 96,
+          borderRadius: 18,
           background: "#6366f1",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
         }}
       >
-        <svg width="20" height="20" viewBox="0 0 14 14" fill="none">
+        <svg width="60" height="60" viewBox="0 0 14 14" fill="none">
           <circle cx="3" cy="7" r="2" fill="white" />
           <circle cx="11" cy="4" r="1.5" fill="white" fill-opacity="0.7" />
           <circle cx="11" cy="10" r="1.5" fill="white" fill-opacity="0.7" />
