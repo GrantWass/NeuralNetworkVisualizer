@@ -17,15 +17,26 @@ export interface LeaderboardSubmitResponse {
   error?: string;
 }
 
+const EPOCH_CAPS: Record<string, number | null> = {
+  xor: null, iris: 100, auto_mpg: 200, mnist: 300,
+};
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
+
+// How long a cached leaderboard stays fresh. While the user trains, ranking
+// refreshes at most once per window so entries stay current without spamming
+// the API on every training cycle.
+const LEADERBOARD_TTL_MS = 15_000;
 
 export interface LeaderboardSlice {
   leaderboardOpen: boolean;
   leaderboard: Record<string, LeaderboardEntry[]>;
+  leaderboardFetchedAt: Record<string, number>;
   leaderboardLoading: boolean;
   leaderboardSubmitting: boolean;
   setLeaderboardOpen: (open: boolean) => void;
   fetchLeaderboard: (dataset: string) => Promise<void>;
+  maybeRefreshLeaderboard: (dataset: string) => void;
   submitLeaderboardScore: (username: string) => Promise<LeaderboardSubmitResponse | null>;
   computeQualification: () => { qualifies: boolean; rank: number | null };
 }
@@ -34,6 +45,7 @@ export interface LeaderboardSlice {
 export const createLeaderboardSlice: StateCreator<any, [], [], LeaderboardSlice> = (set, get) => ({
   leaderboardOpen: false,
   leaderboard: {},
+  leaderboardFetchedAt: {},
   leaderboardLoading: false,
   leaderboardSubmitting: false,
 
@@ -48,7 +60,9 @@ export const createLeaderboardSlice: StateCreator<any, [], [], LeaderboardSlice>
       const res = await fetchWithTimeout(`${API_URL}/leaderboard/${dataset}`);
       const data = await res.json();
       if (res.ok) {
-        set((state: LeaderboardSlice) => ({ leaderboard: { ...state.leaderboard, [dataset]: data.entries } }));
+        set((state: LeaderboardSlice) => ({
+          leaderboard: { ...state.leaderboard, [dataset]: data.entries },
+        }));
       } else {
         toast.error("Couldn't load the leaderboard", {
           description: data?.detail || `Server responded with ${res.status}. Please try again.`,
@@ -60,8 +74,24 @@ export const createLeaderboardSlice: StateCreator<any, [], [], LeaderboardSlice>
         description: "Could not reach the server. Check your connection and try again.",
       });
     } finally {
-      set({ leaderboardLoading: false });
+      // Stamp the attempt, not just the success: a failed fetch has to open the
+      // TTL window too, or maybeRefreshLeaderboard sees an empty timestamp and
+      // retries (plus toasts) on every epoch while the API is down.
+      set((state: LeaderboardSlice) => ({
+        leaderboardLoading: false,
+        leaderboardFetchedAt: { ...state.leaderboardFetchedAt, [dataset]: Date.now() },
+      }));
     }
+  },
+
+  // Refetch only when the cache is empty or older than LEADERBOARD_TTL_MS.
+  // Called as training progresses so the inline ranking stays current;
+  // the TTL bounds it to one request per window per dataset.
+  maybeRefreshLeaderboard: (dataset: string) => {
+    if (get().leaderboardLoading) return;
+    const fetchedAt = get().leaderboardFetchedAt[dataset];
+    const isStale = fetchedAt === undefined || Date.now() - fetchedAt >= LEADERBOARD_TTL_MS;
+    if (isStale) get().fetchLeaderboard(dataset);
   },
 
   submitLeaderboardScore: async (username: string) => {
@@ -98,9 +128,14 @@ export const createLeaderboardSlice: StateCreator<any, [], [], LeaderboardSlice>
   },
 
   computeQualification: () => {
-    const { dataset, submittableScore, xorEpochsTo100, leaderboard } = get();
+    const { dataset, submittableScore, xorEpochsTo100, leaderboard, epoch } = get();
     const score = dataset === "xor" ? xorEpochsTo100 : submittableScore;
     if (score === null) return { qualifies: false, rank: null };
+
+    // A mid-run score is provisional, not a final result — no projected rank
+    // until training reaches the cap epoch the leaderboard label refers to.
+    const cap = EPOCH_CAPS[dataset];
+    if (cap !== null && epoch < cap) return { qualifies: false, rank: null };
 
     const entries = leaderboard[dataset] ?? [];
     const higherIsBetter = dataset === "iris" || dataset === "mnist";

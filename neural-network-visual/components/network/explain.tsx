@@ -1,6 +1,7 @@
 "use client";
 
 import useStore from "@/components/network/lib/store";
+import { containsProfanity, isValidUsername, sanitizeUsername } from "@/components/network/lib/username";
 import { NeuronLayer, NetworkState } from "@/components/network/static/types";
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
@@ -26,6 +27,7 @@ import DigitCanvas from "@/components/network/digit-canvas";
 import { DecisionBoundary } from "@/components/network/decision-boundary";
 import { RegressionChart } from "@/components/network/regression-chart";
 import { SampleVisual } from "@/components/network/sample-visual";
+import { WeightHistogram } from "@/components/network/weight-histogram";
 
 // Register ChartJS components
 ChartJS.register(
@@ -314,6 +316,7 @@ const Explain = () => {
       leaderboardLoading,
       leaderboardSubmitting,
       fetchLeaderboard,
+      maybeRefreshLeaderboard,
       setLeaderboardOpen,
       submittableScore,
       xorEpochsTo100,
@@ -513,6 +516,12 @@ const Explain = () => {
     useEffect(() => {
       if (!leaderboard[dataset]) fetchLeaderboard(dataset);
     }, [dataset, leaderboard, fetchLeaderboard]);
+
+    // Bounded refresh: as the user trains, re-rank against fresh leaderboard
+    // entries. The slice's TTL throttles this to one fetch per window.
+    useEffect(() => {
+      if (epoch > 0) maybeRefreshLeaderboard(dataset);
+    }, [epoch, dataset, maybeRefreshLeaderboard]);
 
     const enterStepMode = () => { setStepMode(true); setStepIndex(0); };
     const exitStepMode = () => { setStepMode(false); setStepLayerHighlight(null); };
@@ -869,14 +878,19 @@ const Explain = () => {
                         const METRIC_LABELS: Record<string, string> = { xor: "Fewest epochs to 100%", iris: "Accuracy at epoch 100", auto_mpg: "MAE at epoch 200", mnist: "Accuracy at epoch 300" };
                         const cap = EPOCH_CAPS[dataset] ?? null;
                         const score = dataset === "xor" ? xorEpochsTo100 : submittableScore;
-                        const { qualifies, rank: projectedRank } = score !== null ? computeQualification() : { qualifies: false, rank: null };
+                        const atCap = cap === null || epoch >= cap;
+                        const { qualifies, rank: projectedRank } = score !== null && atCap ? computeQualification() : { qualifies: false, rank: null };
                         const formatScore = (s: number) => dataset === "xor" ? `${s} ep` : dataset === "auto_mpg" ? s.toFixed(3) : `${s.toFixed(1)}%`;
                         const entries = leaderboard[dataset] ?? [];
 
                         const handleSubmit = async () => {
                             setLbSubmitError("");
-                            if (!lbUsername.trim() || !/^[a-zA-Z0-9_-]+$/.test(lbUsername.trim())) {
-                                setLbSubmitError("Letters, digits, _ and - only");
+                            if (!isValidUsername(lbUsername)) {
+                                setLbSubmitError("Letters, digits, _ and - only (1–32 chars)");
+                                return;
+                            }
+                            if (containsProfanity(lbUsername)) {
+                                setLbSubmitError("That name isn't allowed — please pick a different one.");
                                 return;
                             }
                             const result = await submitLeaderboardScore(lbUsername.trim());
@@ -902,8 +916,8 @@ const Explain = () => {
                                     <p className="text-[10px] text-gray-300">{cap - epoch} epochs to go</p>
                                 )}
 
-                                {/* Entries */}
-                                {leaderboardLoading ? (
+                                {/* Entries — keep stale rows visible during a background refresh */}
+                                {entries.length === 0 && leaderboardLoading ? (
                                     <div className="space-y-1.5">{[1,2,3].map(i => <div key={i} className="h-3 bg-gray-100 rounded animate-pulse" />)}</div>
                                 ) : entries.length === 0 ? (
                                     <p className="text-xs text-gray-400">No entries yet — be the first!</p>
@@ -912,7 +926,8 @@ const Explain = () => {
                                         {entries.slice(0, 5).map((entry) => (
                                             <div key={entry.rank} className="flex items-center gap-2 text-xs">
                                                 <span className="w-4 text-gray-400 font-mono text-right flex-shrink-0">{entry.rank}</span>
-                                                <span className="flex-1 text-gray-700 font-medium truncate">{entry.username}</span>
+                                                <span className="flex-1 text-gray-700 font-medium truncate">{sanitizeUsername(entry.username)}</span>
+                                                <span className="font-mono text-gray-400 flex-shrink-0">@{entry.epoch}</span>
                                                 <span className="font-mono text-gray-500 flex-shrink-0">{formatScore(entry.score)}</span>
                                             </div>
                                         ))}
@@ -923,6 +938,8 @@ const Explain = () => {
                                 <div className="mt-auto pt-2 border-t border-gray-100">
                                     {lbSubmitted ? (
                                         <p className="text-xs font-semibold text-emerald-600 text-center">🎉 Ranked #{lbSubmitted.rank}!</p>
+                                    ) : score !== null && !atCap && cap !== null ? (
+                                        <p className="text-[10px] text-gray-400">Provisional score (<span className="font-mono font-medium text-gray-600">{formatScore(score)}</span>) — train to epoch <span className="font-mono font-medium text-gray-600">{cap}</span> to submit · at epoch {epoch} now</p>
                                     ) : score !== null ? (
                                         qualifies ? (
                                             <div className="space-y-1.5">
@@ -1577,6 +1594,11 @@ const Explain = () => {
                         <Line data={accuracyData} options={metricChartOptions} />
                     </div>
                 </div>
+            </div>
+
+            {/* Weight Distribution Histogram — live, per-layer filter */}
+            <div className="mt-3 mx-2">
+                <WeightHistogram network={network} />
             </div>
 
             {/* Explanation panel */}
