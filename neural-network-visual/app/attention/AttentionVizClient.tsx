@@ -47,7 +47,7 @@ function SectionTokenization() {
       </p>
       <div className="flex flex-wrap gap-2 max-w-2xl">
         {TOKEN_EXAMPLES.map(({ input, tokens }) => (
-          <div key={input} className="flex items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2">
+          <div key={input} className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-card px-3 py-2">
             <span className="font-mono text-sm text-foreground mr-1">&ldquo;{input}&rdquo;</span>
             <span className="text-muted-foreground text-xs">→</span>
             {tokens.map((tok, i) => (
@@ -128,7 +128,7 @@ function SectionProjections() {
       <div className="flex flex-wrap gap-4">
         {(["Q", "K", "V"] as const).map((letter) => (
           <div key={letter} className="flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-card font-mono text-sm">
-            <span className="text-indigo-500 font-semibold">{letter}</span>
+            <span className="text-indigo-600 font-semibold">{letter}</span>
             <span className="text-muted-foreground">= x · W<sub>{letter}</sub></span>
             <span className="text-xs text-muted-foreground border-l border-border pl-2">
               W<sub>{letter}</sub> ∈ ℝ<sup>768×768</sup>
@@ -201,16 +201,16 @@ function Section2({
     <section className="space-y-4">
       <h2 className="text-xl font-semibold">How Attention Works Mechanically</h2>
       <p className="text-muted-foreground leading-relaxed max-w-2xl">
-        Every token produces three vectors — a <span className="font-semibold" style={{ color: "#3b82f6" }}>Query</span>,
-        a <span className="font-semibold" style={{ color: "#ef4444" }}>Key</span>, and
-        a <span className="font-semibold" style={{ color: "#22c55e" }}>Value</span> — by multiplying its embedding with three learned weight matrices:
+        Every token produces three vectors — a <span className="font-semibold" style={{ color: "#2563eb" }}>Query</span>,
+        a <span className="font-semibold" style={{ color: "#dc2626" }}>Key</span>, and
+        a <span className="font-semibold" style={{ color: "#15803d" }}>Value</span> — by multiplying its embedding with three learned weight matrices:
       </p>
 
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 max-w-2xl">
         {([
-          { term: "Query", color: "#3b82f6", desc: "What am I looking for?", example: '"it" asks: who is tired?' },
-          { term: "Key",   color: "#ef4444", desc: "What do I represent?",   example: '"animal" says: I am a subject.' },
-          { term: "Value", color: "#22c55e", desc: "What do I contribute?",  example: '"animal" contributes its meaning.' },
+          { term: "Query", color: "#2563eb", desc: "What am I looking for?", example: '"it" asks: who is tired?' },
+          { term: "Key",   color: "#dc2626", desc: "What do I represent?",   example: '"animal" says: I am a subject.' },
+          { term: "Value", color: "#15803d", desc: "What do I contribute?",  example: '"animal" contributes its meaning.' },
         ]).map(({ term, color, desc, example }) => (
           <div key={term} className="rounded-lg border border-border bg-card p-3 space-y-1.5">
             <p className="font-semibold text-sm" style={{ color }}>{term}</p>
@@ -561,7 +561,7 @@ function SectionMultiHead({ example, placeholder }: { example: TransformerExampl
                 <div>
                   <p className="text-sm font-medium">
                     Head {headNumber}
-                    <span className="ml-2 text-xs font-normal text-indigo-500">{label}</span>
+                    <span className="ml-2 text-xs font-normal text-indigo-600">{label}</span>
                   </p>
                   {description && (
                     <p className="text-xs text-muted-foreground mt-0.5 max-w-xs">{description}</p>
@@ -743,7 +743,7 @@ function Section5and6() {
           <div className="space-y-1">
             <p className="text-sm font-medium">
               Encoder · BERT
-              <span className="ml-2 text-xs font-normal text-indigo-500">bidirectional · all tokens visible</span>
+              <span className="ml-2 text-xs font-normal text-indigo-600">bidirectional · all tokens visible</span>
             </p>
             <p className="text-xs text-muted-foreground">Row token can attend anywhere — left <em>or</em> right</p>
             <InferenceHeatmap
@@ -756,7 +756,7 @@ function Section5and6() {
           <div className="space-y-1">
             <p className="text-sm font-medium">
               Decoder · GPT-2
-              <span className="ml-2 text-xs font-normal text-indigo-500">causal mask · left context only</span>
+              <span className="ml-2 text-xs font-normal text-indigo-600">causal mask · left context only</span>
             </p>
             <p className="text-xs text-muted-foreground">
               Single head (layer 11, head 8) · muted cells masked to −∞
@@ -779,7 +779,8 @@ function Section5and6() {
             internet-scale corpora, which is why decoder-only models have dominated the scaling curve.
           </p>
           <p>
-            A third family — <strong className="text-foreground">encoder-decoder</strong> (T5,
+            A third family — <strong className="text-foreground">encoder-decoder</strong>{" "}
+            (T5,
             BART, the original &ldquo;Attention Is All You Need&rdquo; translation model) — combines both:
             the encoder reads the full input bidirectionally; the decoder generates output while
             cross-attending to it. Translation and summarization are natural fits, though very
@@ -940,7 +941,7 @@ function TokenSampler() {
       {/* Load / inference failure */}
       {status === "error" && loadError && (
         <div className="space-y-2">
-          <p className="text-xs text-red-500">{loadError}</p>
+          <p className="text-xs text-red-600">{loadError}</p>
           <button
             className="text-xs underline underline-offset-4 hover:text-foreground transition-colors"
             onClick={() => { setLoadError(null); init(); }}

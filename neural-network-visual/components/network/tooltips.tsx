@@ -5,7 +5,7 @@ const InputInfo = ({ dataset, input, originalInput }: { dataset: string; input: 
 
   return (
     <div className="flex items-center gap-1 text-sm text-gray-600 mb-1 relative group">
-      <span className="cursor-pointer text-indigo-400 hover:text-indigo-600 transition-colors duration-150">
+      <span className="cursor-pointer text-indigo-600 hover:text-indigo-600 transition-colors duration-150">
         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
         </svg>
@@ -15,7 +15,7 @@ const InputInfo = ({ dataset, input, originalInput }: { dataset: string; input: 
         {features.length > 0 && originalInput?.length > 0 && (
           <>
             <p className="font-semibold mb-2">Input Features</p>
-            <div className="flex gap-4 text-xs text-gray-400 mb-1 pb-1 border-b border-gray-600">
+            <div className="flex gap-4 text-xs text-gray-500 mb-1 pb-1 border-b border-gray-600">
               <span className="w-28">Feature</span>
               <span className="w-12 text-right">Raw</span>
               <span className="w-16 text-right">Normalized</span>
@@ -23,8 +23,8 @@ const InputInfo = ({ dataset, input, originalInput }: { dataset: string; input: 
             <ul className="space-y-1">
               {features.map((feature, idx) => (
                 <li key={feature} className="flex gap-4 text-xs">
-                  <span className="w-28 text-gray-300">{feature}</span>
-                  <span className="w-12 text-right font-mono text-gray-400">{originalInput[idx]?.toFixed(2) ?? "—"}</span>
+                  <span className="w-28 text-gray-500">{feature}</span>
+                  <span className="w-12 text-right font-mono text-gray-500">{originalInput[idx]?.toFixed(2) ?? "—"}</span>
                   <span className="w-16 text-right font-mono text-white">{input[idx]?.toFixed(4) ?? "—"}</span>
                 </li>
               ))}
@@ -52,7 +52,7 @@ const OutputInfo = ({ dataset, output, actual }: { dataset: string; output: numb
 
   return (
     <div className="flex items-center gap-1 text-sm text-gray-600 mb-1 relative group">
-      <span className="cursor-pointer text-indigo-400 hover:text-indigo-600 transition-colors duration-150">
+      <span className="cursor-pointer text-indigo-600 hover:text-indigo-600 transition-colors duration-150">
         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M13 16h-1v-4h-1m1-4h.01M12 2a10 10 0 100 20 10 10 0 000-20z" />
         </svg>
@@ -62,14 +62,14 @@ const OutputInfo = ({ dataset, output, actual }: { dataset: string; output: numb
         {outputs.length > 0 && (
           <>
             <p className="font-semibold mb-2">Raw Output Values</p>
-            <div className="flex justify-between text-xs text-gray-400 mb-1 pb-1 border-b border-gray-600">
+            <div className="flex justify-between text-xs text-gray-500 mb-1 pb-1 border-b border-gray-600">
               <span>Neuron</span>
               <span>Activation</span>
             </div>
             <ul className="space-y-1">
               {outputs.map((label, idx) => (
                 <li key={label} className="flex justify-between items-center text-xs">
-                  <span className={actualIdx === idx ? "text-yellow-300 font-medium" : "text-gray-300"}>
+                  <span className={actualIdx === idx ? "text-yellow-300 font-medium" : "text-gray-500"}>
                     {label}{actualIdx === idx ? " ← actual" : ""}
                   </span>
                   <span className="font-mono text-white">{output[idx]?.toFixed(4) ?? "—"}</span>

@@ -74,12 +74,12 @@ const VALUE_TYPE_STYLES: Record<string, {
 }> = {
   W:     { primaryBorder: 'border-indigo-500', relatedBorder: 'border-indigo-300', bg: 'bg-indigo-50',  badge: 'bg-indigo-100 text-indigo-800', text: 'text-indigo-600', dot: 'bg-indigo-500' },
   A:     { primaryBorder: 'border-blue-500',   relatedBorder: 'border-blue-300',   bg: 'bg-blue-50',    badge: 'bg-blue-100 text-blue-800',    text: 'text-blue-600',   dot: 'bg-blue-500'   },
-  Z:     { primaryBorder: 'border-teal-500',   relatedBorder: 'border-teal-300',   bg: 'bg-teal-50',    badge: 'bg-teal-100 text-teal-800',    text: 'text-teal-600',   dot: 'bg-teal-500'   },
-  dZ:    { primaryBorder: 'border-amber-500',  relatedBorder: 'border-amber-300',  bg: 'bg-amber-50',   badge: 'bg-amber-100 text-amber-800',  text: 'text-amber-600',  dot: 'bg-amber-500'  },
-  dW:    { primaryBorder: 'border-rose-500',   relatedBorder: 'border-rose-300',   bg: 'bg-rose-50',    badge: 'bg-rose-100 text-rose-800',    text: 'text-rose-600',   dot: 'bg-rose-500'   },
+  Z:     { primaryBorder: 'border-teal-500',   relatedBorder: 'border-teal-300',   bg: 'bg-teal-50',    badge: 'bg-teal-100 text-teal-800',    text: 'text-teal-700',   dot: 'bg-teal-500'   },
+  dZ:    { primaryBorder: 'border-amber-500',  relatedBorder: 'border-amber-300',  bg: 'bg-amber-50',   badge: 'bg-amber-100 text-amber-800',  text: 'text-amber-700',  dot: 'bg-amber-500'  },
+  dW:    { primaryBorder: 'border-rose-500',   relatedBorder: 'border-rose-300',   bg: 'bg-rose-50',    badge: 'bg-rose-100 text-rose-800',    text: 'text-rose-700',   dot: 'bg-rose-500'   },
   dB:    { primaryBorder: 'border-pink-500',   relatedBorder: 'border-pink-300',   bg: 'bg-pink-50',    badge: 'bg-pink-100 text-pink-800',    text: 'text-pink-600',   dot: 'bg-pink-500'   },
   B:     { primaryBorder: 'border-violet-500', relatedBorder: 'border-violet-300', bg: 'bg-violet-50',  badge: 'bg-violet-100 text-violet-800', text: 'text-violet-600', dot: 'bg-violet-500' },
-  input: { primaryBorder: 'border-green-500',  relatedBorder: 'border-green-300',  bg: 'bg-green-50',   badge: 'bg-green-100 text-green-800',  text: 'text-green-600',  dot: 'bg-green-500'  },
+  input: { primaryBorder: 'border-green-500',  relatedBorder: 'border-green-300',  bg: 'bg-green-50',   badge: 'bg-green-100 text-green-800',  text: 'text-green-700',  dot: 'bg-green-500'  },
 };
 
 const VIEW_LABELS: Record<PropagationView, string> = {
@@ -247,13 +247,13 @@ function ActivationMiniChart({ activation, zVal }: { activation: string; zVal: n
     },
     scales: {
       x: {
-        title: { display: true, text: 'Pre-activation (Z)', font: { size: 9 as const }, color: '#9ca3af' },
+        title: { display: true, text: 'Pre-activation (Z)', font: { size: 9 as const }, color: '#6b7280' },
         ticks: { display: false as const },
         grid: { color: 'rgba(0,0,0,0.06)' },
       },
       y: {
-        title: { display: true, text: 'Post-activation (A)', font: { size: 9 as const }, color: '#9ca3af' },
-        ticks: { font: { size: 9 as const }, color: '#9ca3af' },
+        title: { display: true, text: 'Post-activation (A)', font: { size: 9 as const }, color: '#6b7280' },
+        ticks: { font: { size: 9 as const }, color: '#6b7280' },
         grid: { color: 'rgba(0,0,0,0.06)' },
       },
     },
@@ -274,10 +274,10 @@ function ActivationMiniChart({ activation, zVal }: { activation: string; zVal: n
 function NodeStat({ label, sub, value, dim }: { label: string; sub?: string; value: number | undefined; dim?: boolean }) {
   return (
     <div className="flex flex-col items-center gap-0.5">
-      <span className="text-[9px] uppercase tracking-wide text-gray-500 text-center leading-tight whitespace-nowrap">
+      <span className="text-[11px] sm:text-[9px] uppercase tracking-wide text-gray-500 text-center leading-tight whitespace-nowrap">
         {label}{sub && <span className="normal-case tracking-normal"> {sub}</span>}
       </span>
-      <span className={`font-mono text-xs font-medium ${dim ? "text-gray-400" : "text-gray-900"}`}>
+      <span className={`font-mono text-xs font-medium ${dim ? "text-gray-500" : "text-gray-900"}`}>
         {value !== undefined ? value.toFixed(3) : "—"}
       </span>
     </div>
@@ -287,6 +287,12 @@ function NodeStat({ label, sub, value, dim }: { label: string; sub?: string; val
 // ----------------------------------------------------------------
 // Main Explain component
 // ----------------------------------------------------------------
+const EmptyChart = () => (
+    <div className="flex h-full items-center justify-center rounded border border-dashed border-gray-200 text-sm text-gray-500">
+        Train the network to draw this curve
+    </div>
+);
+
 const Explain = () => {
     const {
       network,
@@ -606,16 +612,16 @@ const Explain = () => {
             scales: {
                 x: {
                     display: true,
-                    title: { display: !sm, text: "Epoch", font: { size: 10 }, color: '#9ca3af' },
+                    title: { display: !sm, text: "Epoch", font: { size: 10 }, color: '#6b7280' },
                     ticks: {
                         font: { size: sm ? 9 : 10 },
                         maxTicksLimit: 8,
-                        color: '#9ca3af',
+                        color: '#6b7280',
                     },
                     grid: { color: 'rgba(0,0,0,0.04)' },
                 },
                 y: {
-                    ticks: { font: { size: sm ? 9 : 10 }, color: '#9ca3af' },
+                    ticks: { font: { size: sm ? 9 : 10 }, color: '#6b7280' },
                     grid: { color: 'rgba(0,0,0,0.06)' },
                 },
             },
@@ -737,7 +743,7 @@ const Explain = () => {
                             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Connection</p>
                             <p className="text-sm font-medium text-gray-800 mb-2">
                                 Layer {hoveredConnection.layerIndex} → {hoveredConnection.layerIndex + 1}
-                                <span className="text-gray-400 mx-1.5">·</span>
+                                <span className="text-gray-500 mx-1.5">·</span>
                                 Neuron {hoveredConnection.fromIndex + 1} → {hoveredConnection.toIndex + 1}
                             </p>
                             <div className="flex items-center gap-2 flex-wrap">
@@ -765,7 +771,7 @@ const Explain = () => {
                                     </>
                                 )}
                             </div>
-                            {!sessionId && <p className="text-xs text-gray-400 italic mt-1">Initialize the model to edit weights.</p>}
+                            {!sessionId && <p className="text-xs text-gray-500 italic mt-1">Initialize the model to edit weights.</p>}
                             {(() => {
                                 const w = hoveredConnection.weight;
                                 const MAX = 3.0;
@@ -775,7 +781,7 @@ const Explain = () => {
                                 const effect = isPos ? "amplifies" : "suppresses";
                                 return (
                                     <div className="mt-3 pt-3 border-t border-gray-100">
-                                        <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Weight strength</p>
+                                        <p className="text-[11px] sm:text-[9px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Weight strength</p>
                                         <div className="relative h-4 bg-gray-100 rounded-full overflow-hidden mb-1.5">
                                             <div className="absolute top-0 bottom-0 left-1/2 w-px bg-gray-300 z-10" />
                                             {isPos ? (
@@ -784,11 +790,11 @@ const Explain = () => {
                                                 <div className="absolute top-0 bottom-0 bg-orange-400 rounded-l-full" style={{ right: "50%", width: `${pct * 50}%` }} />
                                             )}
                                         </div>
-                                        <div className="flex justify-between text-[9px] text-gray-400 mb-2">
+                                        <div className="flex justify-between text-[11px] sm:text-[9px] text-gray-500 mb-2">
                                             <span>−{MAX}</span><span>0</span><span>+{MAX}</span>
                                         </div>
                                         <p className="text-xs text-gray-500 leading-snug">
-                                            A <span className={`font-semibold ${isPos ? "text-indigo-600" : "text-orange-500"}`}>{strength} {isPos ? "positive" : "negative"}</span> weight — {effect} the signal from neuron {hoveredConnection.fromIndex + 1} as it flows to neuron {hoveredConnection.toIndex + 1}.
+                                            A <span className={`font-semibold ${isPos ? "text-indigo-600" : "text-orange-700"}`}>{strength} {isPos ? "positive" : "negative"}</span> weight — {effect} the signal from neuron {hoveredConnection.fromIndex + 1} as it flows to neuron {hoveredConnection.toIndex + 1}.
                                         </p>
                                     </div>
                                 );
@@ -803,21 +809,21 @@ const Explain = () => {
                                 const contribution = fromAct !== undefined ? fromAct * hoveredConnection.weight : undefined;
                                 return (
                                     <div className="mt-3 pt-3 border-t border-gray-100">
-                                        <p className="text-[9px] font-semibold text-gray-400 uppercase tracking-wide mb-2">Signal this step</p>
+                                        <p className="text-[11px] sm:text-[9px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Signal this step</p>
                                         <div className="flex items-center gap-2 text-center">
-                                            <div className="flex-1"><p className="text-[9px] text-gray-400">From (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{fromAct?.toFixed(3) ?? "—"}</p></div>
-                                            <span className="text-gray-300 text-xs">×</span>
-                                            <div className="flex-1"><p className="text-[9px] text-gray-400">Weight</p><p className="font-mono text-sm font-semibold text-gray-800">{hoveredConnection.weight.toFixed(3)}</p></div>
-                                            <span className="text-gray-300 text-xs">=</span>
-                                            <div className="flex-1"><p className="text-[9px] text-gray-400">Contribution</p><p className={`font-mono text-sm font-semibold ${contribution !== undefined && contribution > 0 ? "text-indigo-600" : "text-orange-500"}`}>{contribution?.toFixed(3) ?? "—"}</p></div>
-                                            <span className="text-gray-300 text-xs">→</span>
-                                            <div className="flex-1"><p className="text-[9px] text-gray-400">To (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{toAct?.toFixed(3) ?? "—"}</p></div>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">From (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{fromAct?.toFixed(3) ?? "—"}</p></div>
+                                            <span className="text-gray-500 text-xs">×</span>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">Weight</p><p className="font-mono text-sm font-semibold text-gray-800">{hoveredConnection.weight.toFixed(3)}</p></div>
+                                            <span className="text-gray-500 text-xs">=</span>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">Contribution</p><p className={`font-mono text-sm font-semibold ${contribution !== undefined && contribution > 0 ? "text-indigo-600" : "text-orange-700"}`}>{contribution?.toFixed(3) ?? "—"}</p></div>
+                                            <span className="text-gray-500 text-xs">→</span>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">To (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{toAct?.toFixed(3) ?? "—"}</p></div>
                                         </div>
                                         {gradient !== undefined && (
                                             <div className="mt-2 flex items-center gap-2">
-                                                <p className="text-[9px] text-gray-400 uppercase tracking-wide">Last dW</p>
-                                                <p className={`font-mono text-xs font-semibold ${Math.abs(gradient) < 1e-4 ? "text-red-400" : Math.abs(gradient) > 0.3 ? "text-orange-500" : "text-teal-600"}`}>{gradient.toFixed(5)}</p>
-                                                <p className="text-[9px] text-gray-300">{Math.abs(gradient) < 1e-4 ? "vanishing" : Math.abs(gradient) > 0.3 ? "large" : "healthy"}</p>
+                                                <p className="text-[11px] sm:text-[9px] text-gray-500 uppercase tracking-wide">Last dW</p>
+                                                <p className={`font-mono text-xs font-semibold ${Math.abs(gradient) < 1e-4 ? "text-red-600" : Math.abs(gradient) > 0.3 ? "text-orange-700" : "text-teal-700"}`}>{gradient.toFixed(5)}</p>
+                                                <p className="text-[11px] sm:text-[9px] text-gray-500">{Math.abs(gradient) < 1e-4 ? "vanishing" : Math.abs(gradient) > 0.3 ? "large" : "healthy"}</p>
                                             </div>
                                         )}
                                     </div>
@@ -829,7 +835,7 @@ const Explain = () => {
                             <div className="flex items-center justify-between mb-2">
                                 <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide">Node</p>
                                 {hoveredNode.layerIndex > 0 && (
-                                    <span className="text-[10px] font-mono text-indigo-500">
+                                    <span className="text-[11px] sm:text-[10px] font-mono text-indigo-600">
                                         {network.layers[hoveredNode.layerIndex - 1]?.activation ?? ""}
                                     </span>
                                 )}
@@ -857,7 +863,7 @@ const Explain = () => {
                                         </div>
                                         {showChart && <ActivationMiniChart activation={activation} zVal={zVal!} aVal={aRaw!} />}
                                         {activation === "softmax" && zVal !== undefined && (
-                                            <p className="text-[10px] text-gray-400 text-center mt-1">softmax — output depends on all logits</p>
+                                            <p className="text-[11px] sm:text-[10px] text-gray-500 text-center mt-1">softmax — output depends on all logits</p>
                                         )}
                                     </>
                                 );
@@ -871,9 +877,9 @@ const Explain = () => {
             )}
 
             {/* Connection panel + Decision Boundary (XOR/Iris) + Prediction side by side */}
-            <div className="flex flex-wrap gap-3 mx-2 mt-4 mb-2">
+            <div className="flex flex-wrap gap-3 sm:mx-2 mt-4 mb-2">
                 {/* Left: inline leaderboard — always visible */}
-                <div data-tour="leaderboard-inline" className="w-full sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex flex-col gap-2">
+                <div data-tour="leaderboard-inline" className="order-last w-full sm:order-none sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex flex-col gap-2">
                     {(() => {
                         const EPOCH_CAPS: Record<string, number | null> = { xor: null, iris: 100, auto_mpg: 200, mnist: 300 };
                         const METRIC_LABELS: Record<string, string> = { xor: "Fewest epochs to 100%", iris: "Accuracy at epoch 100", auto_mpg: "MAE at epoch 200", mnist: "Accuracy at epoch 300" };
@@ -919,18 +925,18 @@ const Explain = () => {
                                 {/* Header */}
                                 <div className="flex items-center justify-between">
                                     <p className="text-xs font-semibold text-gray-700 uppercase tracking-wide">Leaderboard</p>
-                                    <button onClick={() => setLeaderboardOpen(true)} className="text-[10px] text-gray-400 hover:text-gray-600 underline underline-offset-2 transition-colors">View all</button>
+                                    <button onClick={() => setLeaderboardOpen(true)} className="text-[11px] sm:text-[10px] text-gray-500 hover:text-gray-600 underline underline-offset-2 transition-colors">View all</button>
                                 </div>
 
                                 {/* Metric + epoch cap info */}
-                                <p className="text-[10px] text-gray-400 leading-snug">
+                                <p className="text-[11px] sm:text-[10px] text-gray-500 leading-snug">
                                     {metricLabel}
                                     {directionLabel && <span className="ml-1 text-gray-500">· {directionLabel}</span>}
                                     {cap !== null && <span className="ml-1 text-gray-500">· train to epoch {cap}</span>}
                                 </p>
                                 {cap !== null && epoch > 0 && epoch < cap && (
                                     <div>
-                                        <p className="text-[10px] text-gray-600">{cap - epoch} epochs to go</p>
+                                        <p className="text-[11px] sm:text-[10px] text-gray-600">{cap - epoch} epochs to go</p>
                                         <div className="mt-1 h-1 bg-gray-100 rounded-full overflow-hidden" role="progressbar" aria-valuenow={epoch} aria-valuemin={0} aria-valuemax={cap} aria-label={`Training progress: epoch ${epoch} of ${cap}`}>
                                             <div className="h-full bg-indigo-500 rounded-full transition-all" style={{ width: `${Math.min(100, (epoch / cap) * 100)}%` }} />
                                         </div>
@@ -941,15 +947,15 @@ const Explain = () => {
                                 {entries.length === 0 && leaderboardLoading ? (
                                     <div className="space-y-1.5">{[1,2,3].map(i => <div key={i} className="h-3 bg-gray-100 rounded animate-pulse" />)}</div>
                                 ) : entries.length === 0 ? (
-                                    <p className="text-xs text-gray-400">No entries yet — be the first!</p>
+                                    <p className="text-xs text-gray-500">No entries yet — be the first!</p>
                                 ) : (
                                     <div className="space-y-1">
-                                        <p className="text-[10px] font-medium text-gray-400 text-right">Score{directionLabel ? ` ${directionLabel}` : ""}</p>
+                                        <p className="text-[11px] sm:text-[10px] font-medium text-gray-500 text-right">Score{directionLabel ? ` ${directionLabel}` : ""}</p>
                                         {entries.slice(0, 5).map((entry) => (
                                             <div key={entry.rank} className="flex items-center gap-2 text-xs">
-                                                <span className="w-4 text-gray-400 font-mono text-right flex-shrink-0">{entry.rank}</span>
+                                                <span className="w-4 text-gray-500 font-mono text-right flex-shrink-0">{entry.rank}</span>
                                                 <span className="flex-1 text-gray-700 font-medium truncate">{sanitizeUsername(entry.username)}</span>
-                                                <span className="font-mono text-gray-400 flex-shrink-0">@{entry.epoch}</span>
+                                                <span className="font-mono text-gray-500 flex-shrink-0">@{entry.epoch}</span>
                                                 <span className="font-mono text-gray-500 flex-shrink-0">{formatScore(entry.score)}</span>
                                             </div>
                                         ))}
@@ -959,13 +965,13 @@ const Explain = () => {
                                 {/* Submit / score status */}
                                 <div className="mt-auto pt-2 border-t border-gray-100">
                                     {lbSubmitted ? (
-                                        <p className="text-xs font-semibold text-emerald-600 text-center">🎉 Ranked #{lbSubmitted.rank}!</p>
+                                        <p className="text-xs font-semibold text-emerald-700 text-center">🎉 Ranked #{lbSubmitted.rank}!</p>
                                     ) : score !== null && !atCap && cap !== null ? (
-                                        <p className="text-[10px] text-gray-600">Provisional score (<span className="font-mono font-medium text-gray-600">{formatScore(score)}</span>) — train to epoch <span className="font-mono font-medium text-gray-600">{cap}</span> to submit · at epoch {epoch} now · {cap - epoch} to go</p>
+                                        <p className="text-[11px] sm:text-[10px] text-gray-600">Provisional score (<span className="font-mono font-medium text-gray-600">{formatScore(score)}</span>) — train to epoch <span className="font-mono font-medium text-gray-600">{cap}</span> to submit · at epoch {epoch} now · {cap - epoch} to go</p>
                                     ) : score !== null ? (
                                         qualifies ? (
                                             <div className="space-y-1.5">
-                                                <p className="text-[10px] text-emerald-600 font-semibold">
+                                                <p className="text-[11px] sm:text-[10px] text-emerald-700 font-semibold">
                                                     You qualify! {formatScore(score)}{projectedRank !== null ? ` · projected rank #${projectedRank}` : ""}
                                                 </p>
                                                 <div className="flex gap-1.5">
@@ -986,19 +992,19 @@ const Explain = () => {
                                                         {leaderboardSubmitting ? "…" : "Submit"}
                                                     </button>
                                                 </div>
-                                                <p className="text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
-                                                {lbSubmitError && <p role="alert" className="text-[10px] text-red-500">{lbSubmitError}</p>}
+                                                <p className="text-[11px] sm:text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
+                                                {lbSubmitError && <p role="alert" className="text-[11px] sm:text-[10px] text-red-600">{lbSubmitError}</p>}
                                             </div>
                                         ) : (
-                                            <p className="text-[10px] text-gray-400">Your score: <span className="font-mono font-medium text-gray-600">{formatScore(score)}</span> — didn&apos;t make top 10</p>
+                                            <p className="text-[11px] sm:text-[10px] text-gray-500">Your score: <span className="font-mono font-medium text-gray-600">{formatScore(score)}</span> — didn&apos;t make top 10</p>
                                         )
                                     ) : cap !== null ? (
                                         <div className="space-y-0.5">
-                                            <p className="text-[10px] text-gray-400">Train to epoch <span className="font-mono font-medium text-gray-600">{cap}</span> to submit</p>
-                                            {epoch > 0 && <p className="text-[10px] text-gray-600">at epoch {epoch} now · {cap - epoch} to go</p>}
+                                            <p className="text-[11px] sm:text-[10px] text-gray-500">Train to epoch <span className="font-mono font-medium text-gray-600">{cap}</span> to submit</p>
+                                            {epoch > 0 && <p className="text-[11px] sm:text-[10px] text-gray-600">at epoch {epoch} now · {cap - epoch} to go</p>}
                                         </div>
                                     ) : dataset === "xor" ? (
-                                        <p className="text-[10px] text-gray-400">Reach 100% accuracy to submit a score</p>
+                                        <p className="text-[11px] sm:text-[10px] text-gray-500">Reach 100% accuracy to submit a score</p>
                                     ) : null}
                                 </div>
                             </>
@@ -1008,7 +1014,7 @@ const Explain = () => {
 
                 {/* Middle: decision boundary for XOR/Iris, prediction scatter for auto_mpg */}
                 {(dataset === "xor" || dataset === "iris") && network && (
-                    <div data-tour="dataset-viz" className="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
+                    <div data-tour="dataset-viz" className="w-full sm:w-auto sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
                         <DecisionBoundary
                             layers={network.layers}
                             dataset={dataset}
@@ -1017,7 +1023,7 @@ const Explain = () => {
                     </div>
                 )}
                 {dataset === "auto_mpg" && network && (
-                    <div data-tour="dataset-viz" className="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
+                    <div data-tour="dataset-viz" className="w-full sm:w-auto sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
                         <RegressionChart
                             network={network}
                             originalData={originalData}
@@ -1030,18 +1036,18 @@ const Explain = () => {
                 {/* Right: for MNIST — draw canvas + prediction; otherwise sample preview */}
                 {dataset === "mnist" ? (
                     <>
-                        <div data-tour="dataset-viz" className="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-4 shadow-sm flex flex-col items-center gap-2">
+                        <div data-tour="dataset-viz" className="w-full sm:w-auto sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-4 shadow-sm flex flex-col items-center gap-2">
                             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide self-start">Draw a Digit</p>
                             <DigitCanvas hidePrediction />
                         </div>
-                        <div className="flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
+                        <div className="w-full sm:w-auto sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
                             <p className="text-xs font-semibold text-gray-500 uppercase tracking-wide mb-2">Prediction</p>
                             {drawnDigitPrediction ? (
                                 <div className="space-y-2">
                                     <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
                                         <span className="text-5xl font-bold text-indigo-600 leading-none tabular-nums">{drawnDigitPrediction.predictedClass}</span>
                                         <div>
-                                            <p className="text-[10px] text-gray-400">predicted</p>
+                                            <p className="text-[11px] sm:text-[10px] text-gray-500">predicted</p>
                                             <p className="text-sm font-semibold text-gray-800">{((drawnDigitPrediction.confidences[drawnDigitPrediction.predictedClass] ?? 0) * 100).toFixed(1)}% confident</p>
                                         </div>
                                     </div>
@@ -1059,7 +1065,7 @@ const Explain = () => {
                                                         style={{ width: `${pct}%` }}
                                                     />
                                                 </div>
-                                                <span className={`w-10 text-xs text-right flex-shrink-0 ${isPredicted ? "font-bold text-indigo-700" : "text-gray-400"}`}>
+                                                <span className={`w-10 text-xs text-right flex-shrink-0 ${isPredicted ? "font-bold text-indigo-700" : "text-gray-500"}`}>
                                                     {pct}%
                                                 </span>
                                             </div>
@@ -1068,13 +1074,13 @@ const Explain = () => {
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center h-full min-h-[60px]">
-                                    <p className="text-sm text-gray-400">Draw a digit and click Predict</p>
+                                    <p className="text-sm text-gray-500">Draw a digit and click Predict</p>
                                 </div>
                             )}
                         </div>
                     </>
                 ) : dataset !== "mnist" && sampleRow.length > 0 && (
-                    <div className="flex-1 min-w-0 flex flex-col bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
+                    <div className="w-full sm:w-auto sm:flex-1 min-w-0 flex flex-col bg-white border border-gray-200 rounded-lg p-3 shadow-sm">
                         <div className="flex-1 flex flex-col justify-center">
                         <SampleVisual
                             dataset={dataset}
@@ -1086,25 +1092,33 @@ const Explain = () => {
                         />
                         </div>
                         <div className="flex items-center justify-between px-0.5 pt-1 border-t border-gray-100 mt-2">
-                            <span className="text-[10px] text-gray-400 uppercase tracking-wide">Sample</span>
+                            <span className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Sample</span>
                             <div className="flex items-center gap-0.5">
                                 <button
                                     onClick={() => setSampleIndex(Math.max(0, sampleIndex - 1))}
                                     disabled={sampleIndex === 0}
-                                    className="w-6 h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-25 text-gray-700 text-base font-bold leading-none"
+                                    className="w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-25 text-gray-700 text-base font-bold leading-none"
                                 >‹</button>
                                 <span className="font-mono text-sm font-semibold text-gray-900 w-6 text-center">{sampleIndex}</span>
                                 <button
                                     onClick={() => setSampleIndex(Math.min(dataset === "xor" ? 3 : 25, sampleIndex + 1))}
                                     disabled={sampleIndex === (dataset === "xor" ? 3 : 25)}
-                                    className="w-6 h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-25 text-gray-700 text-base font-bold leading-none"
+                                    className="w-9 h-9 sm:w-6 sm:h-6 flex items-center justify-center rounded bg-gray-100 hover:bg-gray-200 disabled:opacity-25 text-gray-700 text-base font-bold leading-none"
                                 >›</button>
                             </div>
                         </div>
                     </div>
                 )}
             </div>
-        <div data-tour="math-panel" className="mt-2 p-4 bg-gray-100 rounded-lg mx-2 shadow-md">
+        <h2 className="sr-only">Training results</h2>
+        <div data-tour="math-panel" className="mt-2 p-4 bg-gray-50 border border-gray-200 rounded-lg sm:mx-2">
+            {(!hasTrained || dataset === "mnist") && (
+                <p className="text-center text-sm text-gray-600">
+                    {dataset === "mnist"
+                        ? "MNIST has 784 inputs, too many to write out. Pick XOR or Iris to follow the math step by step."
+                        : "Train the network to see the math behind each prediction."}
+                </p>
+            )}
 
             {hasTrained && dataset !== "mnist" && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
@@ -1123,6 +1137,7 @@ const Explain = () => {
                             <button
                                 key={v}
                                 type="button"
+                                aria-pressed={isActive}
                                 onClick={() => setView(v)}
                                 className={`relative px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium ${roundClass} ${
                                     isActive ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100 border border-gray-300'
@@ -1214,7 +1229,7 @@ const Explain = () => {
 
                                     return (
                                         <div key={layerIndex} className="flex flex-col items-center border-t border-gray-300 pt-4 w-full">
-                                            <h4 className="text-md font-semibold mb-1 text-gray-700">{layerLabel}</h4>
+                                            <h3 className="text-md font-semibold mb-1 text-gray-700">{layerLabel}</h3>
                                             <p className="text-xs text-gray-500 italic mb-3 max-w-lg">{layerHint}</p>
 
                                             <div className="flex flex-row justify-center items-center flex-wrap gap-1 sm:gap-2">
@@ -1355,7 +1370,7 @@ const Explain = () => {
                                                                     <p className="text-xs sm:text-sm text-gray-600 text-center mb-1">A_prev rows</p>
                                                                     {renderVector(aPrev[0], ``, "", undefined, aPrevId)}
                                                                     {renderVector(aPrev[1], ``, "", undefined, aPrevId)}
-                                                                    <span className="text-gray-400 text-center leading-none">⋮</span>
+                                                                    <span className="text-gray-500 text-center leading-none">⋮</span>
                                                                     {renderVector(aPrev[last], ``, "", undefined, aPrevId)}
                                                                 </div>
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">×</span>
@@ -1363,7 +1378,7 @@ const Explain = () => {
                                                                     <p className="text-xs sm:text-sm text-gray-600 text-center mb-1">dZ rows</p>
                                                                     {renderVector(layer.dZ[0], ``, "", undefined, `dZ:${li}`)}
                                                                     {renderVector(layer.dZ[1], ``, "", undefined, `dZ:${li}`)}
-                                                                    <span className="text-gray-400 text-center leading-none">⋮</span>
+                                                                    <span className="text-gray-500 text-center leading-none">⋮</span>
                                                                     {renderVector(layer.dZ[last], ``, "", undefined, `dZ:${li}`)}
                                                                 </div>
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">=</span>
@@ -1396,7 +1411,7 @@ const Explain = () => {
                                                                     <p className="text-xs sm:text-sm text-gray-600 text-center mb-1">dZ rows</p>
                                                                     {renderVector(layer.dZ[0], ``, "", undefined, `dZ:${li}`)}
                                                                     {renderVector(layer.dZ[1], ``, "", undefined, `dZ:${li}`)}
-                                                                    <span className="text-gray-400 text-center leading-none">⋮</span>
+                                                                    <span className="text-gray-500 text-center leading-none">⋮</span>
                                                                     {renderVector(layer.dZ[last], ``, "", undefined, `dZ:${li}`)}
                                                                 </div>
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">=</span>
@@ -1564,7 +1579,7 @@ const Explain = () => {
                 </div>
 
                 {/* Idle hint */}
-                <p className="mt-3 text-xs text-gray-400 text-center">Hover any labeled value to trace where it comes from and where it&apos;s used ↓</p>
+                <p className="mt-3 text-xs text-gray-500 text-center">Hover or tap any labeled value to trace where it comes from and where it&apos;s used ↓</p>
                 </>
             )}
 
@@ -1579,14 +1594,16 @@ const Explain = () => {
                             <span className="text-xs font-mono text-gray-500">
                                 {losses[losses.length - 1].toFixed(4)}
                                 {testLosses.length > 0 && (
-                                    <span className="text-pink-500"> · test {testLosses[testLosses.length - 1].toFixed(4)}</span>
+                                    <span className="text-pink-700"> · test {testLosses[testLosses.length - 1].toFixed(4)}</span>
                                 )}
                             </span>
                         )}
                     </div>
-                    <p className="text-xs text-gray-400 mt-0.5 mb-3">Decreasing = network is learning · dashed = held-out test set</p>
+                    <p className="text-xs text-gray-500 mt-0.5 mb-3">Decreasing = network is learning · dashed = held-out test set</p>
                     <div className="h-40 sm:h-48 lg:h-56">
-                        <Line data={lossData} options={lossChartOptions} />
+                        {losses.length > 0
+                            ? <Line data={lossData} options={lossChartOptions} aria-label={`Training loss by epoch, now ${losses[losses.length - 1].toFixed(4)}`} />
+                            : <EmptyChart />}
                     </div>
                 </div>
                 <div className="bg-white p-3 sm:p-4 rounded-lg border border-gray-200">
@@ -1600,7 +1617,7 @@ const Explain = () => {
                                     ? `${accuracies[accuracies.length - 1].toFixed(1)}%`
                                     : accuracies[accuracies.length - 1].toFixed(3)}
                                 {testAccuracies.length > 0 && (
-                                    <span className="text-amber-500">
+                                    <span className="text-amber-700">
                                         {' '}· test {name === "accuracy"
                                             ? `${testAccuracies[testAccuracies.length - 1].toFixed(1)}%`
                                             : testAccuracies[testAccuracies.length - 1].toFixed(3)}
@@ -1609,11 +1626,13 @@ const Explain = () => {
                             </span>
                         )}
                     </div>
-                    <p className="text-xs text-gray-400 mb-3">
+                    <p className="text-xs text-gray-500 mb-3">
                         {name === "accuracy" ? "Higher = more correct classifications" : "Lower = predictions closer to actual values"}
                     </p>
                     <div className="h-40 sm:h-48 lg:h-56">
-                        <Line data={accuracyData} options={metricChartOptions} />
+                        {accuracies.length > 0
+                            ? <Line data={accuracyData} options={metricChartOptions} aria-label={`${name === "accuracy" ? "Accuracy" : "Mean absolute error"} by epoch, now ${accuracies[accuracies.length - 1].toFixed(2)}`} />
+                            : <EmptyChart />}
                     </div>
                 </div>
             </div>
@@ -1666,7 +1685,7 @@ const Explain = () => {
                                     pinned · click to unpin
                                 </button>
                             ) : (
-                                <span className="text-xs text-gray-400 ml-auto">click to pin · Value Tracer</span>
+                                <span className="text-xs text-gray-500 ml-auto">click to pin · Value Tracer</span>
                             )}
                         </div>
                         <div className="flex flex-row flex-wrap gap-2">
@@ -1677,7 +1696,7 @@ const Explain = () => {
                                         <div className="flex items-center justify-between gap-2">
                                             <span className="text-xs font-semibold text-gray-600">{VIEW_LABELS[conn.view]}</span>
                                             {isCurrent ? (
-                                                <span className="text-xs text-gray-400 shrink-0">here</span>
+                                                <span className="text-xs text-gray-500 shrink-0">here</span>
                                             ) : (
                                                 <button
                                                     // False positive: jumpToView only touches refs inside

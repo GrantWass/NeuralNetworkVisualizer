@@ -148,13 +148,13 @@ export default function DigitCanvas({ hidePrediction = false }: { hidePrediction
   };
 
   return (
-    <div className="flex flex-col items-center gap-3">
+    <div className="flex w-full flex-col items-center gap-3">
       <canvas
         ref={canvasRef}
         width={CANVAS_SIZE}
         height={CANVAS_SIZE}
         className="border-2 border-gray-300 rounded-lg cursor-crosshair touch-none"
-        style={{ width: CANVAS_SIZE, height: CANVAS_SIZE }}
+        style={{ width: CANVAS_SIZE, maxWidth: "100%", aspectRatio: "1" }}
         onMouseDown={handleMouseDown}
         onMouseMove={handleMouseMove}
         onMouseUp={handleMouseUp}
@@ -200,7 +200,7 @@ export default function DigitCanvas({ hidePrediction = false }: { hidePrediction
                       style={{ width: `${(conf * 100).toFixed(1)}%` }}
                     />
                   </div>
-                  <span className={`w-10 text-xs text-right flex-shrink-0 ${isPredicted ? "font-bold text-indigo-700" : "text-gray-400"}`}>
+                  <span className={`w-10 text-xs text-right flex-shrink-0 ${isPredicted ? "font-bold text-indigo-700" : "text-gray-500"}`}>
                     {pct}%
                   </span>
                 </div>
@@ -211,7 +211,7 @@ export default function DigitCanvas({ hidePrediction = false }: { hidePrediction
       )}
 
       {!sessionId && (
-        <p className="text-xs text-gray-400 text-center">Initialize the model first to enable prediction.</p>
+        <p className="text-xs text-gray-500 text-center">Initialize the model first to enable prediction.</p>
       )}
     </div>
   );

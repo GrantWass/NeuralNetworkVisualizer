@@ -11,8 +11,8 @@
     --card-foreground: 224 40% 10%;
     --popover: 0 0% 100%;
     --popover-foreground: 224 40% 10%;
-    /* Indigo-500 as primary — matches the attention visualization accent */
-    --primary: 239 84% 67%;
+    /* Indigo-600: white text on it passes WCAG AA */
+    --primary: 243 75% 59%;
     --primary-foreground: 0 0% 100%;
     --secondary: 240 20% 96%;
     --secondary-foreground: 224 40% 10%;
@@ -98,4 +98,26 @@
 
 .gradient-pulse {
   animation: grad-flow 600ms ease-out forwards;
+}
+
+/* Touch screens: sliders tall enough to grab, and fields large enough that iOS doesn't zoom in on them */
+@media (pointer: coarse) {
+  input[type="range"] {
+    height: 28px !important;
+  }
+}
+@media (pointer: coarse) and (max-width: 639px) {
+  input:not([type="range"]),
+  select {
+    font-size: 16px !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, ::before, ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

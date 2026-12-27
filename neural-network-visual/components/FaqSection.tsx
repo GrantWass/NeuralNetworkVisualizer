@@ -13,7 +13,7 @@ export function FaqSection({
   id?: string;
 }) {
   return (
-    <section aria-labelledby={id} className="space-y-4 border-t border-border pt-6">
+    <section aria-labelledby={id} className="mt-10 space-y-4 border-t border-border pt-6">
       <h2 id={id} className="text-xl font-semibold">
         {title}
       </h2>

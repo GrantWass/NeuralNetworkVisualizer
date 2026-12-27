@@ -259,7 +259,7 @@ export function EmbeddingExplorer() {
         </div>
 
         {/* Right: 3D canvas (3/4) */}
-        <div ref={plotRef} className="flex-1 min-w-0">
+        <div ref={plotRef} className="w-full flex-1 min-w-0">
           <div
             className="rounded-lg border border-border bg-card overflow-hidden"
             style={{ height: 420 }}
@@ -275,7 +275,7 @@ export function EmbeddingExplorer() {
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-1.5 text-right">
-            Drag to rotate · scroll to zoom
+            Drag to rotate<span className="hidden sm:inline"> · scroll to zoom</span>
           </p>
         </div>
       </div>

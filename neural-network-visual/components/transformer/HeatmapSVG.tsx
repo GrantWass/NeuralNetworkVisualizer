@@ -60,7 +60,7 @@ export const HeatmapSVG: React.FC<HeatmapSVGProps> = ({
   const display = (t: string) => (t.length > 8 ? t.slice(0, 7) + "…" : t);
 
   return (
-    <div className="relative overflow-x-auto">
+    <div className="relative overflow-x-auto" tabIndex={0} role="group" aria-label="Attention heatmap">
       <svg
         viewBox={`0 0 ${width} ${height}`}
         width={width}

@@ -78,12 +78,13 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
     };
   }, [network, availableLayers.length, filter]);
 
-  if (!network || availableLayers.length === 0) {
+  // Before initializing, the preview network's weights are all zero
+  if (!network || availableLayers.length === 0 || (stats?.min === 0 && stats.max === 0)) {
     return (
       <div className="bg-white p-3 sm:p-4 rounded-lg border border-gray-200">
         <h3 className="text-sm font-semibold text-gray-800">Weight Distribution</h3>
-        <p className="text-xs text-gray-400 mt-1">Initialize the model to see the weight histogram.</p>
-        <div className="h-28 mt-3 flex items-center justify-center text-sm text-gray-400 border border-dashed border-gray-200 rounded">
+        <p className="text-xs text-gray-500 mt-1">Initialize the model to see the weight histogram.</p>
+        <div className="h-28 mt-3 flex items-center justify-center text-sm text-gray-500 border border-dashed border-gray-200 rounded">
           No weights yet
         </div>
       </div>
@@ -99,13 +100,14 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
         <h3 className="text-sm font-semibold text-gray-800">Weight Distribution</h3>
         <span className="text-xs font-mono text-gray-500">{stats?.count} weights · {filterLabel}</span>
       </div>
-      <p className="text-xs text-gray-400 mt-0.5">
+      <p className="text-xs text-gray-500 mt-0.5">
         Random initialization → trained distribution. Collapse or explosion is visible before the loss curve shows it.
       </p>
 
       {/* Layer filter */}
       <div className="flex flex-wrap gap-1.5 mt-3">
         <button
+          aria-pressed={filter === null}
           onClick={() => setFilter(null)}
           className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${filter === null ? "bg-gray-900 text-white border-gray-900" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
         >
@@ -114,6 +116,7 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
         {availableLayers.map(({ i }) => (
           <button
             key={i}
+            aria-pressed={filter === i}
             onClick={() => setFilter(i)}
             className={`text-xs px-2.5 py-1 rounded-full border transition-colors ${filter === i ? "bg-indigo-600 text-white border-indigo-600" : "bg-white text-gray-600 border-gray-200 hover:bg-gray-50"}`}
           >
@@ -147,39 +150,40 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
           })}
         </div>
         {/* X axis labels */}
-        <div className="flex justify-between text-[10px] font-mono text-gray-400 px-1 mt-1">
+        <div className="flex justify-between text-[11px] sm:text-[10px] font-mono text-gray-500 px-1 mt-1">
           <span>{range[0].toFixed(1)}</span>
           <span>0</span>
           <span>{range[1].toFixed(1)}</span>
         </div>
-        <div className="text-[10px] text-gray-400 text-center mt-0.5">weight value</div>
+        <div className="text-[11px] sm:text-[10px] text-gray-500 text-center mt-0.5">weight value</div>
       </div>
 
       {/* Stats */}
       {stats && (
         <div className="mt-3 grid grid-cols-4 gap-2 text-center border-t border-gray-100 pt-3">
           <div>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide">Mean</p>
+            <p className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Mean</p>
             <p className="text-xs font-mono font-semibold text-gray-700">{stats.mean.toFixed(3)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide">Std</p>
+            <p className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Std</p>
             <p className="text-xs font-mono font-semibold text-gray-700">{stats.std.toFixed(3)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide">Min</p>
+            <p className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Min</p>
             <p className="text-xs font-mono font-semibold text-gray-700">{stats.min.toFixed(2)}</p>
           </div>
           <div>
-            <p className="text-[10px] text-gray-400 uppercase tracking-wide">Max</p>
+            <p className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Max</p>
             <p className="text-xs font-mono font-semibold text-gray-700">{stats.max.toFixed(2)}</p>
           </div>
         </div>
       )}
 
-      {totalLayers > 1 && filter === null && stats && stats.std < 0.08 && (
-        <p className="text-xs text-amber-600 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-3">
-          Weights are tightly clustered near zero — possible vanishing gradients. Try a larger learning rate or a different activation (Leaky ReLU / Tanh).
+      {/* MNIST's 784 inputs start with small weights by design, so this check doesn't apply there */}
+      {totalLayers > 1 && filter === null && stats && stats.std < 0.08 && network.layers[0].size < 100 && (network.layers[0].A?.length ?? 0) > 0 && (
+        <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-3">
+          Most weights are still close to zero, so this network may be learning slowly. Try a larger learning rate or tanh.
         </p>
       )}
       {stats && stats.std > 1.2 && (

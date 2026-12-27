@@ -97,7 +97,7 @@ const Glossary = () => {
               </div>
               <button
                 onClick={() => setOpen(false)}
-                className="text-gray-400 hover:text-gray-700 transition-colors"
+                className="text-gray-500 hover:text-gray-700 transition-colors"
               >
                 <X className="w-5 h-5" />
               </button>

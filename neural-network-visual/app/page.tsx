@@ -174,19 +174,19 @@ const markdownBlocks = parseMarkdown(markdown);
 
 const SECTION_ICONS: Record<string, ReactNode> = {
   "The problem neural networks solve": (
-    <BrainCircuit className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+    <BrainCircuit className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
   ),
   "How a neural network represents information": (
-    <Network className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+    <Network className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
   ),
   "How a neural network learns": (
-    <TrendingUp className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+    <TrendingUp className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
   ),
   "Reading the visualization": (
-    <ScanEye className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+    <ScanEye className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
   ),
   "What's next": (
-    <Compass className="h-5 w-5 text-indigo-500 shrink-0 mt-0.5" />
+    <Compass className="h-5 w-5 text-indigo-600 shrink-0 mt-0.5" />
   ),
 };
 
@@ -225,7 +225,7 @@ function TrainingStepper() {
       {TRAINING_STEPS.map((step, i) => (
         <div key={step} className="flex items-center gap-1">
           <div className="flex items-center gap-1.5 rounded-md border border-border bg-muted/50 px-2.5 py-1.5">
-            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-500 text-[10px] font-bold text-white">
+            <span className="flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-[10px] font-bold text-white">
               {i + 1}
             </span>
             <span className="text-xs font-medium text-foreground">{step}</span>
@@ -390,6 +390,13 @@ export default function NeuralNetworkViz() {
           <li>Initialize the model and train it. Watch the loss as the weights change.</li>
           <li>Inspect the predictions, weights and gradients to see why it gave each answer.</li>
         </ol>
+        <p className="text-muted-foreground">
+          Teaching a class? Use the free{" "}
+          <Link href="/teach" className="underline underline-offset-4 hover:text-foreground">
+            neural network lesson plan
+          </Link>
+          .
+        </p>
       </section>
 
       <article className="mt-8 w-full space-y-3 border-t border-border pt-6">

@@ -72,7 +72,7 @@ This is a much harder problem than iris or XOR — 784 inputs feed into the netw
 
 **Architecture:** ${inputLayer?.weights?.length ?? 4} inputs → ${archDesc} → ${outputLayer?.weights?.[0]?.length ?? 3} outputs (${totalParams} learnable parameters total).
 
-**What to expect:** When you click Run Training Cycle, the network will see all 150 flower samples, compute predictions, measure how wrong it was (cross-entropy loss), then adjust every weight by a small amount in the direction that reduces the error. After enough cycles, it should learn to separate the three species reliably. Random guessing would give ~33% accuracy — anything above that means the network is finding real patterns.`;
+**What to expect:** When you click Train, the network will see all 150 flower samples, compute predictions, measure how wrong it was (cross-entropy loss), then adjust every weight by a small amount in the direction that reduces the error. After enough cycles, it should learn to separate the three species reliably. Random guessing would give ~33% accuracy — anything above that means the network is finding real patterns.`;
     }
     if (dataset === "auto_mpg") {
       return `Your network is ready. Weights have been randomly initialized — at this point, MPG predictions are essentially random.
@@ -116,7 +116,7 @@ ${progressComment}${trend}
 **Loss (cross-entropy): ${loss.toFixed(4)}**
 Cross-entropy measures how confident and correct the predictions are. A loss of 0 would mean perfect certainty on every sample. Values above 1 suggest the network is frequently wrong or unsure; below 0.3 is generally good for this dataset.
 
-**What to try:** ${metric >= 90 ? "Your model is performing well. Try comparing learning rates using the Compare LR button, or explore how the weights change across epochs in the Forward Pass tab." : metric >= 60 ? "Keep running training cycles and watch the loss curve. If it plateaus, try a learning rate of 0.05–0.15." : "Run more cycles — the model is still in the early stages of learning. If loss isn't decreasing after 20+ cycles, try adjusting the learning rate."}`;
+**What to try:** ${metric >= 90 ? "Your model is performing well. Initialize again with a different learning rate and compare the loss curves, or open the Forward Pass tab to see the math behind a prediction." : metric >= 60 ? "Keep running training cycles and watch the loss curve. If it plateaus, try a learning rate of 0.05–0.15." : "Run more cycles — the model is still in the early stages of learning. If loss isn't decreasing after 20+ cycles, try adjusting the learning rate."}`;
   }
 
   if (dataset === "auto_mpg") {
@@ -133,7 +133,7 @@ ${progressComment}${trend}
 **Loss (MSE): ${loss.toFixed(4)}**
 Mean squared error penalizes large errors more than small ones (because errors are squared before averaging). It's useful for regression but harder to interpret directly — MAE is usually the more intuitive metric here.
 
-**What to try:** ${metric < 3 ? "The model is performing well. Try the Compare LR feature to see if a different learning rate would converge faster." : "If the loss curve has flattened, try a slightly different learning rate. For regression, 0.01–0.1 often works well."}`;
+**What to try:** ${metric < 3 ? "The model is performing well. Initialize again with a different learning rate to see if it converges faster." : "If the loss curve has flattened, try a slightly different learning rate. For regression, 0.01–0.1 often works well."}`;
   }
 
   if (dataset === "xor") {

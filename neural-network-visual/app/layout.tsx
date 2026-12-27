@@ -4,6 +4,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { Analytics } from "@vercel/analytics/react";
 import Link from "next/link";
+import { SiteNav } from "@/components/SiteNav";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -45,7 +46,7 @@ export default function RootLayout({
       <body
         className={`${geistSans.variable} ${geistMono.variable} antialiased`}
       >
-        <header className="w-full bg-white/90 dark:bg-[hsl(224,40%,5%)]/90 backdrop-blur-md sticky top-0 z-50 border-b border-indigo-100 dark:border-indigo-950">
+        <header className="print:hidden w-full bg-white/90 dark:bg-[hsl(224,40%,5%)]/90 backdrop-blur-md sticky top-0 z-50 border-b border-indigo-100 dark:border-indigo-950">
           <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
             <Link href="/" className="flex items-center gap-2.5 group">
               <span className="inline-flex h-6 w-6 rounded-md bg-indigo-500 items-center justify-center shrink-0">
@@ -57,45 +58,20 @@ export default function RootLayout({
                   <line x1="5" y1="7.5" x2="9.5" y2="9.5" stroke="white" strokeWidth="1" strokeOpacity="0.6" />
                 </svg>
               </span>
-              <span className="text-xs sm:text-base font-semibold tracking-tight">Neural Network Visual</span>
+              <span className="text-base font-semibold tracking-tight">Neural Network Visual</span>
             </Link>
-            <nav className="flex items-center gap-0.5 sm:gap-1">
-              <Link
-                href="/"
-                className="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-md text-[11px] sm:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
-              >
-                Neural Network
-              </Link>
-              <Link
-                href="/attention"
-                className="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-md text-[11px] sm:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
-              >
-                Attention
-              </Link>
-              <Link
-                href="/transformers"
-                className="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-md text-[11px] sm:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
-              >
-                Transformers
-              </Link>
-              <Link
-                href="/about"
-                className="px-1.5 py-1 sm:px-3 sm:py-1.5 rounded-md text-[11px] sm:text-sm font-medium text-muted-foreground hover:text-foreground hover:bg-indigo-50 dark:hover:bg-indigo-950/50 transition-colors"
-              >
-                About
-              </Link>
-            </nav>
+            <SiteNav />
           </div>
         </header>
 
-        <main className="px-4 pt-6">
+        <main className="pt-6 sm:px-4">
           {children}
         </main>
 
-        <footer className="mt-12 border-t border-border px-4 py-6 pb-10">
+        <footer className="print:hidden mt-12 border-t border-border py-6 pb-28 sm:pb-10">
           <nav
             aria-label="Explore visualizations"
-            className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+            className="mx-auto flex max-w-6xl flex-wrap items-center px-4 gap-x-4 gap-y-1 text-sm text-muted-foreground sm:text-xs [&>a]:py-1.5"
           >
             <Link href="/" className="underline-offset-4 hover:text-foreground hover:underline">
               Neural Network Simulator
@@ -112,13 +88,20 @@ export default function RootLayout({
             <Link href="/diagram" className="underline-offset-4 hover:text-foreground hover:underline">
               Neural Network Diagram
             </Link>
+            <Link href="/teach" className="underline-offset-4 hover:text-foreground hover:underline">
+              For Teachers
+            </Link>
             <Link href="/about" className="underline-offset-4 hover:text-foreground hover:underline">
               About
+            </Link>
+            <Link href="/about#contact" className="underline-offset-4 hover:text-foreground hover:underline">
+              Contact
             </Link>
           </nav>
         </footer>
 
-        <Toaster />
+        {/* On phones, sit above the simulator's docked training controls */}
+        <Toaster position="bottom-left" mobileOffset={{ bottom: 76 }} />
         <Analytics />
       </body>
     </html>

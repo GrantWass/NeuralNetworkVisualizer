@@ -14,6 +14,10 @@ A free interactive visualizer and simulator for neural networks, transformers, a
 
 - [Neural Network Diagram](https://www.nn-visual.com/diagram): Annotated neural network diagram showing input, hidden and output layers, weights, biases and activations, with a downloadable SVG. Includes an animated neural network diagram and an explanation of forward propagation and backpropagation.
 
+- [Neural Network Lesson Plan](https://www.nn-visual.com/teach): A free 45-minute lesson for teachers with four exercises (activation functions, learning rate, vanishing gradients, overfitting). Each opens the simulator with the network already set up. Any simulator setup can be shared as a link.
+
+- [Neural Network Worksheet](https://www.nn-visual.com/teach/worksheet): Printable student handout for the lesson, without answers.
+
 - [About](https://www.nn-visual.com/about): Why the site exists and who made it.
 
 ## Attention page features

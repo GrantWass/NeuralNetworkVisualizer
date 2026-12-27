@@ -237,7 +237,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
 
       {/* Iris axis selectors */}
       {dataset === "iris" && (
-        <div className="flex gap-1.5 text-[10px] text-gray-500">
+        <div className="flex gap-1.5 text-[11px] sm:text-[10px] text-gray-500">
           <label className="flex items-center gap-1">
             X
             <select
@@ -246,7 +246,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
                 const v = Number(e.target.value);
                 if (v !== axisB) setAxisA(v);
               }}
-              className="border border-gray-200 rounded px-1 py-0.5 text-[10px] bg-white"
+              className="border border-gray-200 rounded px-1 py-0.5 text-[11px] sm:text-[10px] bg-white"
             >
               {IRIS_FEATURE_NAMES.map((name, i) => (
                 <option key={i} value={i} disabled={i === axisB}>{name}</option>
@@ -261,7 +261,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
                 const v = Number(e.target.value);
                 if (v !== axisA) setAxisB(v);
               }}
-              className="border border-gray-200 rounded px-1 py-0.5 text-[10px] bg-white"
+              className="border border-gray-200 rounded px-1 py-0.5 text-[11px] sm:text-[10px] bg-white"
             >
               {IRIS_FEATURE_NAMES.map((name, i) => (
                 <option key={i} value={i} disabled={i === axisA}>{name}</option>
@@ -272,15 +272,15 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
       )}
 
       {!initialized ? (
-        <div className="flex items-center justify-center h-[200px] text-sm text-gray-400">
+        <div className="flex items-center justify-center h-[200px] text-sm text-gray-500">
           Initialize model to see boundary
         </div>
       ) : (
         <div className="flex flex-col items-center gap-1">
           {/* Canvas with floating tooltip */}
-          <div className="relative">
+          <div className="relative ml-5 sm:ml-0">
             {/* Y axis label */}
-            <span className="absolute -left-5 top-1/2 -translate-y-1/2 -rotate-90 text-[9px] text-gray-400 whitespace-nowrap">
+            <span className="absolute -left-3 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 text-[11px] sm:text-[9px] text-gray-500 whitespace-nowrap">
               {yLabel}
             </span>
             <canvas
@@ -304,7 +304,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
               >
                 {dataset === "xor" ? (
                   <div className="flex flex-col gap-0.5">
-                    <span className="text-gray-400">{xLabel}={hover.featA.toFixed(2)}, {yLabel}={hover.featB.toFixed(2)}</span>
+                    <span className="text-gray-500">{xLabel}={hover.featA.toFixed(2)}, {yLabel}={hover.featB.toFixed(2)}</span>
                     <span className="font-mono font-semibold text-gray-800">
                       P(1)={(((hover.probs[0] ?? 0)) * 100).toFixed(1)}%
                     </span>
@@ -325,7 +325,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
             )}
           </div>
           {/* X axis label */}
-          <span className="text-[9px] text-gray-400">{xLabel}</span>
+          <span className="text-[11px] sm:text-[9px] text-gray-500">{xLabel}</span>
 
           {/* Legend */}
           <div className="flex flex-wrap gap-2 justify-center mt-0.5">
@@ -347,7 +347,7 @@ export function DecisionBoundary({ layers, dataset, originalData }: DecisionBoun
 
           {/* Iris 2D disclaimer */}
           {dataset === "iris" && (
-            <p className="text-[10px] text-gray-400 text-center mt-1.5 leading-snug">
+            <p className="text-[11px] sm:text-[10px] text-gray-500 text-center mt-1.5 leading-snug">
               The network uses all 4 features to classify — this slice shows only 2, so boundaries may look imperfect.
             </p>
           )}
@@ -361,7 +361,7 @@ function LegendDot({ color, label }: { color: string; label: string }) {
   return (
     <div className="flex items-center gap-1">
       <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ background: color }} />
-      <span className="text-[10px] text-gray-500">{label}</span>
+      <span className="text-[11px] sm:text-[10px] text-gray-500">{label}</span>
     </div>
   );
 }

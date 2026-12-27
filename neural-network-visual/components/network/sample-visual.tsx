@@ -11,14 +11,15 @@ const IRIS_CLASSES = ["Setosa", "Versicolor", "Virginica"] as const;
 type IrisClass = (typeof IRIS_CLASSES)[number];
 
 const IRIS_PETAL: Record<IrisClass, string> = {
-  Setosa: "#fda4af",
-  Versicolor: "#c084fc",
-  Virginica: "#818cf8",
+  Setosa: "#93c5fd",
+  Versicolor: "#86efac",
+  Virginica: "#fdba74",
 };
+// Same hues as the decision boundary, so a species looks the same in both
 const IRIS_BADGE: Record<IrisClass, string> = {
-  Setosa: "#f43f5e",
-  Versicolor: "#a855f7",
-  Virginica: "#6366f1",
+  Setosa: "#2563eb",
+  Versicolor: "#15803d",
+  Virginica: "#c2410c",
 };
 
 const IrisFlower = ({
@@ -127,18 +128,18 @@ const IrisFlower = ({
       <div className="flex items-center gap-1.5">
         {trained && predClass && (
           <span
-            className="px-2 py-0.5 rounded-full text-white text-[10px] font-semibold"
+            className="px-2 py-0.5 rounded-full text-white text-[11px] sm:text-[10px] font-semibold"
             style={{ backgroundColor: predBadge }}
           >
             {predClass} {(predConf * 100).toFixed(0)}%
           </span>
         )}
-        {!trained && actualClass && <span className="text-[10px] text-gray-500">Actual: {actualClass}</span>}
+        {!trained && actualClass && <span className="text-[11px] sm:text-[10px] text-gray-500">Actual: {actualClass}</span>}
         {trained && isCorrect ? (
-          <span className="text-green-600 font-bold text-[11px]">✓</span>
+          <span className="text-green-700 font-bold text-[11px]">✓</span>
         ) : (
           trained && actualClass && (
-            <span className="text-[10px] text-gray-500">
+            <span className="text-[11px] sm:text-[10px] text-gray-500">
               actual: {actualClass}
             </span>
           )
@@ -167,7 +168,7 @@ const XorGate = ({
   const confidence = hasPred ? (predicted === 1 ? rawOut : 1 - rawOut) : 0.5;
   const isCorrect = trained && hasPred && predicted === actual;
 
-  const gateStroke = !trained ? "#9ca3af" : isCorrect ? "#22c55e" : "#ef4444";
+  const gateStroke = !trained ? "#6b7280" : isCorrect ? "#22c55e" : "#ef4444";
   const inputFill = (v: number) => (v === 1 ? "#1e3a8a" : "#f9fafb");
   const inputText = (v: number) => (v === 1 ? "white" : "#374151");
 
@@ -291,7 +292,7 @@ const XorGate = ({
 
       <div className="flex items-center gap-2">
         <span
-          className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+          className={`px-2 py-0.5 rounded-full font-semibold text-[11px] sm:text-[10px] ${
             !trained
               ? "bg-gray-100 text-gray-500"
               : isCorrect
@@ -303,9 +304,9 @@ const XorGate = ({
         </span>
         {trained &&
           (isCorrect ? (
-            <span className="text-green-600 text-[11px]">✓ correct</span>
+            <span className="text-green-700 text-[11px]">✓ correct</span>
           ) : (
-            <span className="text-[10px] text-gray-500">actual: {actual}</span>
+            <span className="text-[11px] sm:text-[10px] text-gray-500">actual: {actual}</span>
           ))}
       </div>
     </div>
@@ -314,11 +315,11 @@ const XorGate = ({
 
 // ─── Auto MPG Car ─────────────────────────────────────────────────────────────
 const mpgToColor = (mpg: number): string => {
-  if (mpg < 18) return "#ef4444";
-  if (mpg < 25) return "#f97316";
-  if (mpg < 32) return "#eab308";
-  if (mpg < 38) return "#84cc16";
-  return "#22c55e";
+  if (mpg < 18) return "#dc2626";
+  if (mpg < 25) return "#c2410c";
+  if (mpg < 32) return "#a16207";
+  if (mpg < 38) return "#4d7c0f";
+  return "#15803d";
 };
 
 const AutoMpgCar = ({
@@ -451,7 +452,7 @@ const AutoMpgCar = ({
 
         {/* MPG panel */}
         <div className="flex flex-col gap-0.5 text-xs min-w-[72px]">
-          <div className="text-[9px] text-gray-400 uppercase tracking-wide font-medium">
+          <div className="text-[11px] sm:text-[9px] text-gray-500 uppercase tracking-wide font-medium">
             {predMpg == null ? "Actual MPG" : "Pred. MPG"}
           </div>
           <div
@@ -460,13 +461,13 @@ const AutoMpgCar = ({
           >
             {displayMpg.toFixed(1)}
           </div>
-          {predMpg != null && <div className="text-[9px] text-gray-500 mt-0.5">
+          {predMpg != null && <div className="text-[11px] sm:text-[9px] text-gray-500 mt-0.5">
             Actual: {actualMpg?.toFixed(1)}
           </div>}
           {delta != null && (
             <div
-              className={`text-[9px] font-semibold ${
-                Math.abs(delta) < 2.5 ? "text-green-600" : "text-red-500"
+              className={`text-[11px] sm:text-[9px] font-semibold ${
+                Math.abs(delta) < 2.5 ? "text-green-700" : "text-red-600"
               }`}
             >
               {delta >= 0 ? "+" : ""}
@@ -480,7 +481,7 @@ const AutoMpgCar = ({
       <div className="grid grid-cols-2 gap-x-4 gap-y-1.5">
         {features.map(({ label, val, n, unit }) => (
           <div key={label} className="flex flex-col gap-0.5">
-            <div className="flex justify-between text-[10px] text-gray-500">
+            <div className="flex justify-between text-[11px] sm:text-[10px] text-gray-500">
               <span>{label}</span>
               <span className="font-mono text-gray-700">
                 {val?.toFixed(0)}&thinsp;{unit}

@@ -138,7 +138,7 @@ export default function LeaderboardPanel() {
           <button
             onClick={() => setLeaderboardOpen(false)}
             aria-label="Close leaderboard"
-            className="text-gray-400 hover:text-gray-600 transition-colors"
+            className="text-gray-500 hover:text-gray-600 transition-colors"
           >
             <X size={16} />
           </button>
@@ -163,7 +163,7 @@ export default function LeaderboardPanel() {
 
         {/* Metric subtitle */}
         <div className="px-5 pb-2 pt-1 flex items-center gap-2">
-          <p className="text-[11px] text-gray-400">
+          <p className="text-[11px] text-gray-500">
             {metricDisplay}
             {directionLabel && <span className="ml-1 text-gray-500">· {directionLabel}</span>}
           </p>
@@ -173,7 +173,7 @@ export default function LeaderboardPanel() {
             </span>
           )}
           {leaderboardLoading && entries.length > 0 && (
-            <span role="status" aria-live="polite" className="text-[11px] text-gray-400 animate-pulse">
+            <span role="status" aria-live="polite" className="text-[11px] text-gray-500 animate-pulse">
               Updating…
             </span>
           )}
@@ -183,7 +183,7 @@ export default function LeaderboardPanel() {
         <div className="overflow-y-auto flex-1 px-2">
           <table className="w-full text-xs" aria-busy={leaderboardLoading && entries.length > 0}>
             <thead>
-              <tr className="text-left text-gray-400 border-b border-gray-100">
+              <tr className="text-left text-gray-500 border-b border-gray-100">
                 <th className="px-3 py-2 font-medium w-8">#</th>
                 <th className="px-3 py-2 font-medium">Username</th>
                 <th className="px-3 py-2 font-medium text-right">Score{directionLabel ? ` ${directionLabel}` : ""}</th>
@@ -198,7 +198,7 @@ export default function LeaderboardPanel() {
                 [1, 2, 3].map((i) => <SkeletonRow key={i} />)
               ) : entries.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-3 py-8 text-center text-gray-400 text-xs">
+                  <td colSpan={5} className="px-3 py-8 text-center text-gray-500 text-xs">
                     No entries yet — be the first!
                   </td>
                 </tr>
@@ -216,8 +216,8 @@ export default function LeaderboardPanel() {
                     <td className="px-3 py-2 text-right font-mono text-gray-700">
                       {formatScore(activeTab, entry.score)}
                     </td>
-                    <td className="px-3 py-2 text-right font-mono text-gray-400">@{entry.epoch}</td>
-                    <td className="px-3 py-2 text-right text-gray-400">{formatDate(entry.submitted_at)}</td>
+                    <td className="px-3 py-2 text-right font-mono text-gray-500">@{entry.epoch}</td>
+                    <td className="px-3 py-2 text-right text-gray-500">{formatDate(entry.submitted_at)}</td>
                   </tr>
                 ))
               )}
@@ -229,18 +229,18 @@ export default function LeaderboardPanel() {
         {isCurrentDataset && score !== null && !submitted && (
           <div className="border-t border-gray-100 px-5 py-4">
             {!atCap && epochCap !== null ? (
-              <p className="text-[11px] text-gray-400 text-center">
+              <p className="text-[11px] text-gray-500 text-center">
                 Provisional score ({formatScore(activeTab, score)}) — train to epoch {epochCap} to submit
                 {epoch > 0 && <span> · at epoch {epoch} now, {epochCap - epoch} to go</span>}.
               </p>
             ) : qualifies ? (
               <div className="space-y-2">
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold text-emerald-600">You qualify!</span>
+                  <span className="text-xs font-semibold text-emerald-700">You qualify!</span>
                   <span className="text-xs text-gray-500">
                     Your score: <span className="font-mono font-medium">{formatScore(activeTab, score)}</span>
                     {projectedRank !== null && (
-                      <span className="ml-1 text-gray-400">· Rank #{projectedRank}</span>
+                      <span className="ml-1 text-gray-500">· Rank #{projectedRank}</span>
                     )}
                   </span>
                 </div>
@@ -263,11 +263,11 @@ export default function LeaderboardPanel() {
                     {leaderboardSubmitting ? "…" : "Submit"}
                   </button>
                 </div>
-                <p className="text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
-                {submitError && <p role="alert" className="text-[11px] text-red-500">{submitError}</p>}
+                <p className="text-[11px] sm:text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
+                {submitError && <p role="alert" className="text-[11px] text-red-600">{submitError}</p>}
               </div>
             ) : (
-              <p className="text-[11px] text-gray-400 text-center">
+              <p className="text-[11px] text-gray-500 text-center">
                 Your score ({formatScore(activeTab, score)}) didn&apos;t make the top 10 this time.
               </p>
             )}
@@ -277,10 +277,10 @@ export default function LeaderboardPanel() {
         {/* Success state */}
         {submitted && (
           <div className="border-t border-gray-100 px-5 py-4 text-center">
-            <p className="text-sm font-semibold text-emerald-600">
+            <p className="text-sm font-semibold text-emerald-700">
               🎉 You&apos;re ranked #{submitted.rank}!
             </p>
-            <p className="text-xs text-gray-400 mt-0.5">Score submitted as &ldquo;{sanitizeUsername(username)}&rdquo;</p>
+            <p className="text-xs text-gray-500 mt-0.5">Score submitted as &ldquo;{sanitizeUsername(username)}&rdquo;</p>
           </div>
         )}
       </div>

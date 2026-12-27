@@ -1,7 +1,8 @@
 "use client"
 
 import useStore from "@/components/network/lib/store";
-import { Network } from "@/components/network/network";
+import { Network, PHONE_SIZE } from "@/components/network/network";
+import { useIsPhone } from "@/lib/useIsPhone";
 import { useEffect, useState } from "react";
 
 const Legend = () => (
@@ -27,14 +28,14 @@ const Legend = () => (
       <span>Negative weight</span>
     </div>
     <div className="flex items-center gap-1.5">
-      <div className="w-3 h-3 rounded-full bg-green-400" />
+      <div className="w-5 h-1 bg-green-500 rounded" />
       <span>Weight increased</span>
     </div>
     <div className="flex items-center gap-1.5">
-      <div className="w-3 h-3 rounded-full bg-orange-400" />
+      <div className="w-5 h-1 bg-red-500 rounded" />
       <span>Weight decreased</span>
     </div>
-    <span className="text-gray-400">| Node brightness = activation strength</span>
+    <span className="text-gray-500">Darker node = stronger activation</span>
   </div>
 );
 
@@ -52,6 +53,8 @@ const Graph = () => {
         yStd,
         getDisplayIndex,
     } = useStore();
+    const phone = useIsPhone();
+    const { width, height } = phone ? PHONE_SIZE : { width: 1000, height: 500 };
 
 
     // Flash changed connections for 2s after each training cycle
@@ -74,13 +77,13 @@ const Graph = () => {
     return (
         <div data-tour="network-svg" className="grid place-items-center w-full mt-8 mb-2">
             <svg
-                className="w-[90%] max-w-[1000px] h-auto aspect-[2/1] border border-gray-300 rounded"
-                viewBox="0 0 1000 500"
+                className="h-auto w-full max-w-[1000px] aspect-[340/420] border border-gray-300 rounded sm:w-[90%] sm:aspect-[2/1]"
+                viewBox={`0 0 ${width} ${height}`}
                 preserveAspectRatio="xMidYMid meet"
             >
                 <Network
-                    SVGWIDTH={1000}
-                    SVGHEIGHT={500}
+                    SVGWIDTH={width}
+                    SVGHEIGHT={height}
                     network={network}
                     setHoveredConnection={setHoveredConnection}
                     setHoveredNode={setHoveredNode}

@@ -34,7 +34,8 @@ export const renderResults = ({
 }: RenderResultsParams) => {
     if (!dataset || !Number.isFinite(activationValue)) return null;
 
-    const x = cx + SVGWIDTH * 0.11;
+    // Phones draw the diagram narrow, so labels need more than a proportional gap
+    const x = cx + Math.max(SVGWIDTH * 0.11, 46);
 
     // Tightened vertical offsets — label and value sit close together as a pair
     const labelY  = cy - SVGHEIGHT * 0.02;   // just above node center
@@ -54,7 +55,7 @@ export const renderResults = ({
                 <text x={x} y={cy - SVGHEIGHT * 0.005} fontSize={fontSize + 1} fontWeight="bold" textAnchor="middle" fill="#111827">
                     {formatValue(displayValue, dataset)}
                 </text>
-                <text x={x} y={cy + SVGHEIGHT * 0.045} fontSize={fontSize - 1} textAnchor="middle" fill="#9ca3af">
+                <text x={x} y={cy + SVGHEIGHT * 0.045} fontSize={fontSize - 1} textAnchor="middle" fill="#6b7280">
                     actual {actual}
                 </text>
             </>
@@ -76,7 +77,7 @@ export const renderResults = ({
         const isCorrect = isPredicted && isActual;
         const isWrongPred = isPredicted && actualIdx >= 0 && !isActual;
 
-        let labelFill = "#9ca3af";
+        let labelFill = "#6b7280";
         let labelWeight: "bold" | "normal" = "normal";
         if (isPredicted) { labelFill = isCorrect ? "#16a34a" : isWrongPred ? "#dc2626" : "#374151"; labelWeight = "bold"; }
         else if (isActual) { labelFill = "#16a34a"; labelWeight = "bold"; }
@@ -90,7 +91,7 @@ export const renderResults = ({
                     <tspan fontWeight={labelWeight} fill={labelFill}>{label}</tspan>
                     {isPredicted && <tspan fill={labelFill} fontWeight="bold">{isCorrect ? " › ✓" : " ›"}</tspan>}
                     {!drawnDigitPresent && !isPredicted && isActual && <tspan fill="#16a34a" fontWeight="bold"> ✓</tspan>}
-                    {isWrongPred && <tspan fill="#9ca3af" fontSize={fontSize - 1}> </tspan>}
+                    {isWrongPred && <tspan fill="#6b7280" fontSize={fontSize - 1}> </tspan>}
                 </text>
                 <text x={x} y={valueY} fontSize={fontSize} fontWeight={isPredicted ? "bold" : "normal"} textAnchor="middle" fill={valueFill}>
                     {formatValue(activationValue, dataset)}
@@ -141,6 +142,6 @@ export const renderInputValues = (cx: number, cy: number, original: number[], no
     fontSize={fontSize}
   >
     <tspan fill="#374151">{original[nodeIndex].toFixed(1)}</tspan>
-    <tspan fill="#9ca3af"> ({activationValue.toFixed(2)})</tspan>
+    <tspan fill="#6b7280"> ({activationValue.toFixed(2)})</tspan>
   </text>
 );

@@ -21,27 +21,22 @@ export default function ContactInfo() {
       })
   }
 
+  // On phones a floating button covers the page; the footer links to the same details instead
   return (
     <>
       <Button
         variant="outline"
-        className="fixed bottom-4 right-4 rounded-full shadow-md z-50 px-4 py-2 flex items-center gap-2"
+        className="fixed bottom-4 right-4 hidden h-11 w-11 rounded-full p-0 shadow-md z-50 sm:flex items-center justify-center"
         onClick={() => setIsOpen((s) => !s)}
         aria-expanded={isOpen}
+        title="Connect with me"
         aria-label={isOpen ? "Close contact" : "Connect with me"}
       >
         <MessageSquare className="h-4 w-4" />
-        <span className="text-sm font-medium">Connect</span>
       </Button>
 
       {isOpen && (
         <>
-          {/* backdrop (mobile only) */}
-          <div
-            className="fixed inset-0 z-40 sm:hidden"
-            onClick={() => setIsOpen(false)}
-          />
-
           <div className="fixed bottom-16 right-4 z-50 w-[calc(100vw-2rem)] max-w-xs rounded-xl border border-border bg-background shadow-lg">
             <div className="flex items-center justify-between border-b border-border px-4 py-3">
               <span className="text-sm font-semibold">Connect with me</span>

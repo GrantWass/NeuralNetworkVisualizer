@@ -35,13 +35,27 @@ interface NetworkSVGProps {
 // --------------------
 // Utility Functions
 // --------------------
+/** Phones draw the diagram narrow and tall, about one SVG unit per pixel, so its text stays readable. */
+export const PHONE_SIZE = { width: 340, height: 420 };
+const isCompact = (w: number) => w < 450;
+// Room beside the first and last columns for their labels
+const COMPACT_LEFT = 90;
+const COMPACT_RIGHT = 84;
+
+// Columns stop short of the bottom edge, where the layer names sit
+const nodeY = (i: number, count: number, SVGHEIGHT: number) => ((i + 1) * SVGHEIGHT * 0.94) / (count + 1);
+
 const computeLayout = (SVGWIDTH: number, layerCount: number) => {
+  if (isCompact(SVGWIDTH)) {
+    const layerSpacing = (SVGWIDTH - COMPACT_LEFT - COMPACT_RIGHT) / (layerCount - 1);
+    return { layerSpacing, SHIFT: COMPACT_LEFT - layerSpacing };
+  }
   const layerSpacing = SVGWIDTH / (layerCount + 1) - (layerCount > 4 ? 15 : 0);
   const SHIFT = layerCount > 4 ? 40 : 0;
   return { layerSpacing, SHIFT };
 };
 
-const fontSizeForWidth = (w: number) => (w < 450 ? 8 : w < 600 ? 11 : 14);
+const fontSizeForWidth = (w: number) => (isCompact(w) ? 10.5 : w < 600 ? 11 : 14);
 
 const featureList = (dataset?: string, w?: number): string[] => {
   if (!dataset) return [];
@@ -72,7 +86,7 @@ const MnistInputGrid: React.FC<{
   const CELL = Math.max(2, Math.min(5, Math.floor((cx - 8) / GRID)));
   const SIZE = GRID * CELL;
   const x0 = cx - SIZE;                      // right edge flush with input column
-  const y0 = SVGHEIGHT / 2 - SIZE / 2;
+  const y0 = nodeY(0, 1, SVGHEIGHT) - SIZE / 2;
 
   return (
     <g>
@@ -118,8 +132,8 @@ const MnistConnections: React.FC<{
         const col = inputWeights.map((row) => Math.abs(row[ti] ?? 0));
         const meanW = col.length > 0 ? col.reduce((a, b) => a + b, 0) / col.length : 0;
         const toX = 2 * layerSpacing + SHIFT;
-        const toY = ((ti + 1) * SVGHEIGHT) / (hiddenSize + 1);
-        const fromY = SVGHEIGHT / 2;
+        const toY = nodeY(ti, hiddenSize, SVGHEIGHT);
+        const fromY = nodeY(0, 1, SVGHEIGHT);
         const color = `rgba(99,102,241,${(0.15 + Math.min(meanW * 10, 1) * 0.7).toFixed(2)})`;
         return (
           <line
@@ -172,9 +186,9 @@ const ConnectionLines = React.memo(function ConnectionLines({
           weights.map((w: number, ti: number) => {
             const next = network.layers[li + 1];
             const fromX = (li + 1) * layerSpacing + SHIFT;
-            const fromY = ((fi + 1) * SVGHEIGHT) / (layer.size + 1);
+            const fromY = nodeY(fi, layer.size, SVGHEIGHT);
             const toX = next ? (li + 2) * layerSpacing + SHIFT : fromX;
-            const toY = next ? ((ti + 1) * SVGHEIGHT) / (next.size + 1) : fromY;
+            const toY = next ? nodeY(ti, next.size, SVGHEIGHT) : fromY;
 
             // Dim connection if in step mode and not connected to highlighted layer
             const isActiveConn = !inStepMode || li === stepLayerHighlight || li + 1 === stepLayerHighlight;
@@ -255,8 +269,9 @@ const NodeCircles: React.FC<{
   const features = featureList(dataset, SVGWIDTH);
   const sampleOutput = getSampleOutput(network, dataset, sampleIndex ?? 0);
   const isMnistDataset = dataset === "mnist";
-  const nodeRadius = isMnistDataset ? 5 + SVGWIDTH / 180 : 10 + SVGWIDTH / 100;
-  const INPUTLABELOFFSET = SVGWIDTH / 10 + 10;
+  const compact = isCompact(SVGWIDTH);
+  const nodeRadius = isMnistDataset ? 5 + SVGWIDTH / 180 : compact ? 9 : 10 + SVGWIDTH / 100;
+  const INPUTLABELOFFSET = compact ? 50 : SVGWIDTH / 10 + 10;
   const inStepMode = stepLayerHighlight !== null && stepLayerHighlight !== undefined;
 
   return (
@@ -273,7 +288,7 @@ const NodeCircles: React.FC<{
 
         return Array.from({ length: total }, (_, ni) => {
           const cx = (li + 1) * layerSpacing + SHIFT;
-          const cy = ((ni + 1) * SVGHEIGHT) / (total + 1);
+          const cy = nodeY(ni, total, SVGHEIGHT);
           const inputSample = network.input?.[sampleIndex ?? 0];
           const activationValue =
             (isInput
@@ -282,7 +297,8 @@ const NodeCircles: React.FC<{
 
           const clamped = Number.isFinite(activationValue) ? Math.min(1, Math.abs(activationValue)) : 0;
           const { fill, stroke } = nodeColors(isInput, isOutput, clamped);
-          const r = nodeRadius + clamped * 3;
+          // Large layers get smaller circles so neighbours don't overlap
+          const r = Math.min(nodeRadius + clamped * 3, nodeY(0, total, SVGHEIGHT) * 0.48);
 
           return (
             <g key={`node-${li}-${ni}`} opacity={layerOpacity}>
@@ -337,6 +353,10 @@ const LayerLabels: React.FC<{ network: NetworkState; SVGWIDTH: number; SVGHEIGHT
 }) => {
   const { layerSpacing, SHIFT } = computeLayout(SVGWIDTH, network.layers.length);
   const fontSize = fontSizeForWidth(SVGWIDTH);
+  const compact = isCompact(SVGWIDTH);
+  const last = network.layers.length - 1;
+  const compactName = (i: number) =>
+    i === 0 ? "Input" : i === last ? "Output" : last > 3 ? `H${i}` : `Hidden ${i}`;
 
   return (
     <>
@@ -349,10 +369,15 @@ const LayerLabels: React.FC<{ network: NetworkState; SVGWIDTH: number; SVGHEIGHT
           fontWeight="bold"
           textAnchor="middle"
         >
-          {layer.name}
+          {compact ? compactName(i) : layer.name}
         </text>
       ))}
-      {dataset !== "mnist" && (
+      {dataset !== "mnist" && compact && (
+        <text x={8} y={SVGHEIGHT * 0.04} fontSize={fontSize}>
+          Input values (normalized)
+        </text>
+      )}
+      {dataset !== "mnist" && !compact && (
         <>
           <text
             key={`inputlabel-og`}
@@ -404,9 +429,9 @@ export const GradientFlowOverlay: React.FC<{
             const next = network.layers[li + 1];
             if (!next) return null;
             const fromX = (li + 1) * layerSpacing + SHIFT;
-            const fromY = ((fi + 1) * SVGHEIGHT) / (layer.size + 1);
+            const fromY = nodeY(fi, layer.size, SVGHEIGHT);
             const toX = (li + 2) * layerSpacing + SHIFT;
-            const toY = ((ti + 1) * SVGHEIGHT) / (next.size + 1);
+            const toY = nodeY(ti, next.size, SVGHEIGHT);
 
             const mag = Math.abs(gradVal);
             const stroke =

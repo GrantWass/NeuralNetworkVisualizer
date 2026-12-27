@@ -1,5 +1,5 @@
 "use client";
-import React, { useState, useRef } from "react";
+import React, { useEffect, useState, useRef } from "react";
 
 // ─── Types ──────────────────────────────────────────────────────────────────
 
@@ -58,6 +58,8 @@ const FFN_GELU_ROWS    = 64;   // cells sampled from 3072 for the GELU strip
 const FFN_GELU_STRIP_W = 20;   // px width of the GELU heatmap column
 const FFN_ARROW_N      = 10;   // arrow lines representing W1 / W2
 const COLLAPSED_W = 8;
+// Shrink the diagram to fit laptops, but no further than this: smaller text is hard to read, so phones scroll
+const MIN_FIT = 0.8;
 const ATTN_GAMMA  = 0.30;
 
 
@@ -192,6 +194,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
   const [hoveredBlock,          setHoveredBlock]           = useState<number | null>(null);
   const [hoverPos,         setHoverPos]          = useState<{ x: number; y: number } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const scrollerRef = useRef<HTMLDivElement>(null);
 
   const layer = layers[activeBlock];
   const attn  = layer.multiHeadAttention[activeHead];
@@ -307,7 +310,18 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
   const probSVGW    = L.svgW - probSVGLeft;
 
   // Total min-width of the flex row (so the outer div knows how wide to scroll)
-  const totalW = tokColW + numLayers * COLLAPSED_W + probSVGW;
+  const totalW = tokColW + (numLayers - 1) * COLLAPSED_W + expW + probSVGW;
+  const [room, setRoom] = useState<number | null>(null);
+  useEffect(() => {
+    const el = scrollerRef.current;
+    if (!el) return;
+    const observer = new ResizeObserver(() => setRoom(el.clientWidth));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+  const fit = room === null ? 1 : Math.floor((room / totalW) * 1000) / 1000;
+  const zoom = fit < 1 && fit >= MIN_FIT ? fit : 1;
+  const mustScroll = fit < MIN_FIT;
   const sepInset = 28;
   const leftHidden = activeBlock;
   const rightHidden = numLayers - activeBlock - 1;
@@ -1044,24 +1058,6 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
 
   return (
     <div ref={containerRef} className="rounded-xl border border-border bg-card overflow-hidden relative">
-      {leftHidden > 0 && (
-        <div
-          aria-hidden="true"
-          className="absolute text-[10px] font-semibold tracking-wide text-muted-foreground"
-          style={{ left: leftLabelX, top: labelY, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 12 }}
-        >
-          {leftHidden} transformer {leftHidden === 1 ? "block" : "blocks"}
-        </div>
-      )}
-      {rightHidden > 0 && (
-        <div
-          aria-hidden="true"
-          className="absolute text-[10px] font-semibold tracking-wide text-muted-foreground"
-          style={{ left: rightLabelX, top: labelY, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 12 }}
-        >
-          {rightHidden} transformer {rightHidden === 1 ? "block" : "blocks"}
-        </div>
-      )}
       {showHoverLabel && hoverPos && (
         <div
           aria-hidden="true"
@@ -1098,11 +1094,11 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
           <p className="font-semibold text-foreground text-sm leading-snug mb-2">
             Context Vector = Weighted Sum of Values
           </p>
-          <code className="block text-xs bg-secondary rounded px-2 py-1.5 font-mono text-indigo-400 mb-3 leading-relaxed">
+          <code className="block text-xs bg-secondary rounded px-2 py-1.5 font-mono text-indigo-600 mb-3 leading-relaxed">
             {"context[i] = softmax(QKᵀ/√d) · V"}
           </code>
           <div className="space-y-1.5 text-xs text-muted-foreground leading-relaxed">
-            <p>Each row of the attention matrix is a probability distribution over token positions. Multiplying it by the <span className="text-green-400 font-medium">Value matrix</span> produces a weighted sum — the <span className="text-violet-400 font-medium">context vector</span> for that token.</p>
+            <p>Each row of the attention matrix is a probability distribution over token positions. Multiplying it by the <span className="text-green-700 font-medium">Value matrix</span> produces a weighted sum — the <span className="text-violet-400 font-medium">context vector</span> for that token.</p>
             <p>The <span className="text-violet-400 font-medium">Σ box</span> performs this per head for every token in parallel.</p>
             <p className="font-semibold text-foreground text-xs mt-2">Multi-Head Output (Concat + W_O)</p>
             <code className="block text-[11px] bg-secondary rounded px-2 py-1.5 font-mono text-violet-400 leading-relaxed">
@@ -1112,8 +1108,8 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
             <p>All {numHeads} outputs are concatenated into a single 768-dim vector per token ({numHeads} × 64 = 768), then multiplied by <span className="text-violet-400 font-medium">W_O</span> (768×768) to mix information across heads before passing to the feed-forward network.</p>
             <p>The <span className="text-violet-400 font-medium">purple curves</span> show the active head&apos;s slice landing in its portion of the FFN input vector for each token.</p>
             <div className="space-y-1 text-[10px] pt-1 border-t border-border">
-              <p><span className="text-indigo-400 font-medium">Indigo curves (→ Σ):</span> each token&apos;s attention row output flowing into the weighted sum.</p>
-              <p><span className="text-green-400 font-medium">Green curves (↑ Σ):</span> Value vectors entering from below — thickness reflects how much attention that position receives on average across all query tokens.</p>
+              <p><span className="text-indigo-600 font-medium">Indigo curves (→ Σ):</span> each token&apos;s attention row output flowing into the weighted sum.</p>
+              <p><span className="text-green-700 font-medium">Green curves (↑ Σ):</span> Value vectors entering from below — thickness reflects how much attention that position receives on average across all query tokens.</p>
               <p><span className="text-violet-400 font-medium">Purple curves (Σ → FFN):</span> concat + W_O are implied between the box and the input strip.</p>
             </div>
           </div>
@@ -1137,7 +1133,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
               <p className="font-semibold text-foreground leading-snug">
                 A neural network applied to every token independently.
               </p>
-              <code className="block text-xs bg-secondary rounded px-2 py-1 font-mono text-indigo-400">
+              <code className="block text-xs bg-secondary rounded px-2 py-1 font-mono text-indigo-600">
                 out = W₂ · GELU(W₁ · x)
               </code>
             </div>
@@ -1149,7 +1145,29 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
       )}
 
       {/* Horizontal accordion */}
-      <div className="overflow-x-auto">
+      {mustScroll && (
+        <p className="px-4 pt-3 text-xs text-muted-foreground">Scroll the diagram sideways to follow it to the prediction →</p>
+      )}
+      <div ref={scrollerRef} className="overflow-x-auto">
+      <div className="relative" style={{ zoom }}>
+      {leftHidden > 0 && (
+        <div
+          aria-hidden="true"
+          className="absolute text-[10px] font-semibold tracking-wide text-muted-foreground"
+          style={{ left: leftLabelX, top: labelY, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 12 }}
+        >
+          {leftHidden} transformer {leftHidden === 1 ? "block" : "blocks"}
+        </div>
+      )}
+      {rightHidden > 0 && (
+        <div
+          aria-hidden="true"
+          className="absolute text-[10px] font-semibold tracking-wide text-muted-foreground"
+          style={{ left: rightLabelX, top: labelY, transform: "translateX(-50%)", pointerEvents: "none", zIndex: 12 }}
+        >
+          {rightHidden} transformer {rightHidden === 1 ? "block" : "blocks"}
+        </div>
+      )}
         <div
           className="flex items-stretch"
           style={{ minWidth: totalW, height: L.svgH }}
@@ -1313,6 +1331,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
                     )}
                     <button
                       type="button"
+                      tabIndex={-1} // the numbered Block buttons below do the same for keyboards
                       onClick={() => setActiveBlock(b)}
                       aria-label={`Show details for transformer block ${b + 1}`}
                       className="bg-card w-full h-full"
@@ -1336,6 +1355,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
             {probBarsSVG}
           </div>
         </div>
+      </div>
       </div>
 
       {/* Controls */}

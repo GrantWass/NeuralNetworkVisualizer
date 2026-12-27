@@ -223,7 +223,7 @@ export default function TransformersClient() {
   return (
     <div className="space-y-8 py-4">
       {/* ── Header ── */}
-      <header className="max-w-6xl mx-auto px-4 space-y-3 py-2 border-b border-border">
+      <header className="mx-auto w-[calc(100%-2rem)] max-w-[70rem] space-y-3 pt-2 pb-6 border-b border-border">
         <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500" />
           Interactive Visualization
@@ -282,13 +282,13 @@ export default function TransformersClient() {
             </div>
           )}
           {status === "error" && (
-            <p className="text-xs text-red-500">{errorMsg}</p>
+            <p className="text-xs text-red-600">{errorMsg}</p>
           )}
         </div>
 
         {exampleError && (
           <div className="space-y-2">
-            <p className="text-xs text-red-500">{exampleError}</p>
+            <p className="text-xs text-red-600">{exampleError}</p>
             <button
               onClick={retryExamples}
               className="text-xs underline underline-offset-4 hover:text-foreground"
@@ -298,7 +298,7 @@ export default function TransformersClient() {
           </div>
         )}
         {manifest && !exampleError && (
-          <div className="flex items-center gap-2 flex-wrap px-4" role="group" aria-label="Example sentences">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-2 px-4" role="group" aria-label="Example sentences">
             <span className="text-xs text-muted-foreground shrink-0">Precomputed examples:</span>
             {manifest.map((entry) => {
               const isActive = entry.id === activeId;
@@ -342,7 +342,8 @@ export default function TransformersClient() {
 
         <p className="max-w-6xl mx-auto px-4 text-sm text-muted-foreground leading-relaxed">
           Each block in the diagram runs the same two operations: <strong>multi-head attention</strong> (letting tokens
-          communicate) and a <strong>feed-forward network</strong> (processing each token independently). The purple
+          communicate) and a <strong>feed-forward network</strong>{" "}
+          (processing each token independently). The purple
           Context strips are the actual attention outputs for each token: a weighted sum of the Value vectors
           (softmax(QK^T) * V). Those context vectors feed the feed-forward network token-by-token, and the last
           token&apos;s output flows to the language-model head to predict the next word.
@@ -369,7 +370,8 @@ export default function TransformersClient() {
               <li className="flex gap-3">
                 <span className="inline-flex h-6 w-6 rounded-full bg-indigo-100 dark:bg-indigo-950 items-center justify-center text-indigo-700 dark:text-indigo-300 font-bold shrink-0 text-xs">1</span>
                 <span>
-                  <strong className="text-foreground">Embedding.</strong> Each input token is converted to a dense vector
+                  <strong className="text-foreground">Embedding.</strong>{" "}
+                    Each input token is converted to a dense vector
                   (typically 768 or 1024 dimensions). A positional encoding is added so the model knows each token&apos;s position.
                 </span>
               </li>
@@ -378,7 +380,7 @@ export default function TransformersClient() {
                 <div className="space-y-3 min-w-0">
                   <span className="text-sm text-muted-foreground">
                     <strong className="text-foreground">Transformer blocks.</strong> The embedding passes through N stacked blocks
-                    (12 for BERT-base, 96 for GPT-4). Each block runs two operations in sequence — first multi-head attention (letting tokens communicate), then a feed-forward network (refining each token independently) — with residual connections and layer normalization around each:
+                    (12 for BERT-base, 96 for GPT-3). Each block runs two operations in sequence — first multi-head attention (letting tokens communicate), then a feed-forward network (refining each token independently) — with residual connections and layer normalization around each:
                   </span>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="rounded-lg border border-border bg-card p-3 space-y-1.5">
@@ -474,7 +476,7 @@ export default function TransformersClient() {
           patterns — punctuation, adjacent word relationships. Later layers encode higher-level structure:
           syntactic roles, coreference, semantic relationships.
         </p>
-        <div className="flex gap-4 overflow-x-auto pb-2">
+        <div className="flex gap-4 overflow-x-auto pb-2" tabIndex={0} role="region" aria-label="What each group of layers learns">
           {[
             { layer: "Layer 1–2", color: "#bfdbfe", fg: "#1e3a8a", desc: "Punctuation,\nadjacent words" },
             { layer: "Layer 3–5", color: "#93c5fd", fg: "#1e3a8a", desc: "Syntax,\npart-of-speech" },
@@ -620,7 +622,7 @@ export default function TransformersClient() {
 
         <div className="flex flex-col lg:flex-row gap-8 items-start">
           {/* Table */}
-          <div className="overflow-x-auto shrink-0">
+          <div className="max-w-full overflow-x-auto shrink-0">
             <table className="text-sm border-collapse">
               <thead>
                 <tr className="border-b border-border">

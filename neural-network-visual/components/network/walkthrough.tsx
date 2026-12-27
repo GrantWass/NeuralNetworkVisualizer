@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { X, ChevronRight, ChevronLeft, Map } from "lucide-react";
+import { hasSetup } from "@/components/network/lib/setupLink";
 import useStore from "@/components/network/lib/store";
 
 
@@ -45,7 +46,7 @@ const MiniNetworkPreview = () => (
       <text x="150" y="158" textAnchor="middle" fontSize="10" fill="#64748b">Hidden</text>
       <text x="260" y="158" textAnchor="middle" fontSize="10" fill="#64748b">Output</text>
     </svg>
-    <p className="text-[10px] text-gray-400 mt-1.5 italic">Preview — fake data, actual values update live during training</p>
+    <p className="text-[11px] sm:text-[10px] text-gray-500 mt-1.5 italic">Preview — fake data, actual values update live during training</p>
   </div>
 );
 
@@ -55,12 +56,12 @@ const MiniMathPreview = () => {
   const [view, setView] = useState<MiniMathView>("forward");
 
   const cell = (v: string, color?: string) => (
-    <span className={`px-1 py-0.5 font-mono text-[10px] ${color ?? "text-gray-700"}`}>{v}</span>
+    <span className={`px-1 py-0.5 font-mono text-[11px] sm:text-[10px] ${color ?? "text-gray-700"}`}>{v}</span>
   );
   const mat = (rows: string[][], label: string, sub?: string, cls?: string, textColor?: string) => (
     <div className="flex flex-col items-center shrink-0">
-      <span className="text-[9px] text-gray-400 mb-0.5 whitespace-nowrap">{label}</span>
-      {sub && <span className="text-[8px] text-gray-300 mb-0.5">{sub}</span>}
+      <span className="text-[11px] sm:text-[9px] text-gray-500 mb-0.5 whitespace-nowrap">{label}</span>
+      {sub && <span className="text-[8px] text-gray-500 mb-0.5">{sub}</span>}
       <div className={`border rounded px-0.5 py-0.5 ${cls ?? "border-gray-300 bg-white"}`}>
         {rows.map((row, i) => (
           <div key={i} className="flex">{row.map((v) => cell(v, textColor))}</div>
@@ -68,7 +69,7 @@ const MiniMathPreview = () => {
       </div>
     </div>
   );
-  const op = (s: string) => <span className="text-gray-400 text-sm self-center shrink-0">{s}</span>;
+  const op = (s: string) => <span className="text-gray-500 text-sm self-center shrink-0">{s}</span>;
 
   const TABS: { id: MiniMathView; label: string }[] = [
     { id: "forward",   label: "1 · Forward Pass"   },
@@ -84,7 +85,7 @@ const MiniMathPreview = () => {
           <button
             key={id}
             onClick={() => setView(id)}
-            className={`flex-1 py-1.5 text-[10px] font-medium transition-colors ${
+            className={`flex-1 py-1.5 text-[11px] sm:text-[10px] font-medium transition-colors ${
               view === id
                 ? "bg-gray-900 text-white"
                 : "text-gray-500 hover:bg-gray-50"
@@ -97,7 +98,7 @@ const MiniMathPreview = () => {
 
       {/* content */}
       <div className="p-3 overflow-x-auto">
-        <p className="text-[9px] text-gray-300 text-center mb-2 italic">illustrative values</p>
+        <p className="text-[11px] sm:text-[9px] text-gray-500 text-center mb-2 italic">illustrative values</p>
 
         {view === "forward" && (
           <div className="flex items-center justify-center gap-1.5 flex-wrap">
@@ -121,7 +122,7 @@ const MiniMathPreview = () => {
         {view === "gradients" && (
           <div className="flex flex-col gap-3">
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
-              <span className="text-[10px] text-gray-500 font-mono self-center">dZ =</span>
+              <span className="text-[11px] sm:text-[10px] text-gray-500 font-mono self-center">dZ =</span>
               {mat([[" 1.83"],["0.47"],["0.06"]], "Ŷ (pred)", "3×1", "border-indigo-300 bg-indigo-50", "text-indigo-700")}
               {op("−")}
               {mat([["1"],["0"],["0"]], "Y (true)", "3×1", "border-green-300 bg-green-50", "text-green-700")}
@@ -129,7 +130,7 @@ const MiniMathPreview = () => {
               {mat([[" 0.83"],["0.47"],["0.06"]], "dZ", "error", "border-amber-300 bg-amber-50", "text-amber-700")}
             </div>
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
-              <span className="text-[10px] text-gray-500 font-mono self-center">dW =</span>
+              <span className="text-[11px] sm:text-[10px] text-gray-500 font-mono self-center">dW =</span>
               {mat([["5.10","3.50","1.40","0.20"]], "A₀ᵀ", "1×4", "border-blue-300 bg-blue-50", "text-blue-700")}
               {op("×")}
               {mat([[" 0.83"],["0.47"],["0.06"]], "dZ", "3×1", "border-amber-300 bg-amber-50", "text-amber-700")}
@@ -146,7 +147,7 @@ const MiniMathPreview = () => {
 
         {view === "update" && (
           <div className="flex flex-col gap-3">
-            <p className="text-[10px] text-gray-500 text-center font-mono">η = 0.01</p>
+            <p className="text-[11px] sm:text-[10px] text-gray-500 text-center font-mono">η = 0.01</p>
             <div className="flex items-center justify-center gap-1.5 flex-wrap">
               {mat([
                 [" 0.32","-0.14"," 0.87"],
@@ -196,12 +197,13 @@ const STEPS: Step[] = [
         <p>Build, train, and explore neural networks — no code required.</p>
         <p className="text-gray-500 text-xs">
           This 2-minute tour covers every major feature. Hit <strong>Next</strong> to
-          start, or <strong>Skip tour </strong> if you&apos;d rather dive straight in.
+          start, or <strong>Skip tour</strong>{" "}
+          if you&apos;d rather dive straight in.
         </p>
         <div className="grid grid-cols-3 gap-2 text-xs text-center pt-1">
           {["Pick dataset", "Design network", "Train & explore"].map((s, i) => (
             <div key={s} className="bg-indigo-50 rounded-lg px-2 py-2 border border-indigo-100">
-              <div className="w-5 h-5 rounded-full bg-indigo-500 text-white flex items-center justify-center mx-auto mb-1 text-[10px] font-bold">
+              <div className="w-5 h-5 rounded-full bg-indigo-600 text-white flex items-center justify-center mx-auto mb-1 text-[11px] sm:text-[10px] font-bold">
                 {i + 1}
               </div>
               <span className="text-indigo-700 font-medium">{s}</span>
@@ -219,7 +221,7 @@ const STEPS: Step[] = [
     body: (
       <div className="space-y-2">
         <p className="text-sm">The dataset defines what problem the network learns to solve.</p>
-        <div className="grid grid-cols-4 gap-1.5 text-xs">
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs">
           {[
             ["Iris",     "Classify flower species from 4 measurements"],
             ["Auto MPG", "Predict fuel efficiency — a regression task"],
@@ -232,7 +234,7 @@ const STEPS: Step[] = [
             </div>
           ))}
         </div>
-        <p className="text-xs text-gray-400">Click a card to see its inputs, output, loss function, and sample count.</p>
+        <p className="text-xs text-gray-500">Click a card to see its inputs, output, loss function, and sample count.</p>
       </div>
     ),
     target: "[data-tour='wizard-container']",
@@ -258,7 +260,7 @@ const STEPS: Step[] = [
           ].map(([label, sub]) => (
             <div key={label} className="bg-indigo-50 rounded-lg p-2 border border-indigo-100">
               <p className="font-semibold text-indigo-700 leading-snug">{label}</p>
-              <p className="text-indigo-500 mt-0.5 leading-snug">{sub}</p>
+              <p className="text-indigo-600 mt-0.5 leading-snug">{sub}</p>
             </div>
           ))}
         </div>
@@ -302,15 +304,14 @@ const STEPS: Step[] = [
     body: (
       <div className="space-y-2">
         <p>
-          The floating widget in the top-right corner is your main training panel.
-          It shows live stats and controls everything:
+          The training panel shows live stats and controls everything:
         </p>
         <ul className="text-xs space-y-1.5 text-gray-600">
           <li><strong className="text-gray-800">Epochs · Loss · Accuracy</strong> — updated after every training run</li>
           <li><strong className="text-gray-800">Train</strong> — runs the next batch of epochs</li>
           <li><strong className="text-gray-800">Learning rate slider</strong> — controls how large each gradient step is. Too high and loss oscillates; too low and training crawls</li>
           <li><strong className="text-gray-800">Sample navigator</strong> — cycles through training examples, highlighting that data point in the diagram</li>
-          <li><strong className="text-gray-800">Trophy</strong> — opens the full leaderboard panel</li>
+          <li className="hidden sm:list-item"><strong className="text-gray-800">Trophy</strong> — opens the full leaderboard panel</li>
         </ul>
       </div>
     ),
@@ -338,7 +339,7 @@ const STEPS: Step[] = [
             </div>
           ))}
         </div>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           Once you hit the epoch target, a username input appears — enter a name to
           claim your rank.
         </p>
@@ -412,7 +413,7 @@ const STEPS: Step[] = [
             </div>
           </div>
         </div>
-        <p className="text-xs text-gray-400">
+        <p className="text-xs text-gray-500">
           Crank the learning rate up and watch the loss curve oscillate instead of
           descending smoothly — a classic sign of overshooting the minimum.
         </p>
@@ -446,7 +447,7 @@ const STEPS: Step[] = [
                 encoder/decoder layers
               </p>
             </div>
-            <ChevronRight size={16} className="text-indigo-400 shrink-0 ml-2" />
+            <ChevronRight size={16} className="text-indigo-600 shrink-0 ml-2" />
           </div>
         </a>
         <a
@@ -498,6 +499,7 @@ export default function Walkthrough() {
   const [positioned,    setPositioned]    = useState(false);
   // SSR-safe "mounted" flag without setState-in-effect
   const mounted = useSyncExternalStore(subscribeNever, () => true, () => false);
+  const cardRef = useRef<HTMLDivElement>(null);
   const positionTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
   // Store actions for auto-training
@@ -511,11 +513,13 @@ export default function Walkthrough() {
   } = useStore();
   const tourInitRef = useRef(false);
 
-  // ── Mount: auto-open on first visit (not phones) ───────────────────────────────────────
+  // ── Mount: auto-open on first visit (not phones or setup links) ───────────────────────────────────────
   useEffect(() => {
     if (/bot|crawl|spider|google|baidu|bing|yandex/i.test(navigator.userAgent)) return;
     // On phones the tour covers the page, so it only opens from the Tour button.
     if (window.matchMedia("(max-width: 639px)").matches) return;
+    // A setup link is an exercise to start on, not a first look around
+    if (hasSetup(window.location.search)) return;
     let seen = false;
     try { seen = !!localStorage.getItem("nn-viz-tour-v3"); } catch { /* ignore */ }
     if (!seen) {
@@ -633,6 +637,12 @@ export default function Walkthrough() {
         setTooltipStyle(centeredStyle); return;
     }
 
+    // A target taller than the screen (common on phones) leaves no room beside it: dock over its lower part
+    if (Math.max(spaceBelow, spaceAbove) < 280) {
+      setTooltipStyle({ position: "fixed", width: w, left: hCenter, bottom: MARGIN, maxHeight: Math.round(vh * 0.6) });
+      return;
+    }
+
     setTooltipStyle(pos ? { position: "fixed", width: w, ...pos } : centeredStyle);
   }, [step]);
 
@@ -698,7 +708,8 @@ export default function Walkthrough() {
     if (!open) return;
     const h = () => { clearTimeout(positionTimer.current); positionTimer.current = setTimeout(updatePositions, 80); };
     window.addEventListener("resize", h);
-    return () => window.removeEventListener("resize", h);
+    window.addEventListener("scroll", updatePositions, { passive: true });
+    return () => { window.removeEventListener("resize", h); window.removeEventListener("scroll", updatePositions); };
   }, [open, updatePositions]);
 
   // ── Handlers ─────────────────────────────────────────────────────────────
@@ -712,6 +723,9 @@ export default function Walkthrough() {
   const handleNext  = () => step < STEPS.length - 1 ? setStep(s => s + 1) : handleClose();
   const handlePrev  = () => { if (step > 0) setStep(s => s - 1); };
   const startTour   = () => { setStep(0); setOpen(true); };
+
+  // Move keyboard and screen-reader focus into the tour when it opens
+  useEffect(() => { if (open) cardRef.current?.focus({ preventScroll: true }); }, [open]);
 
   // ── Keyboard navigation ───────────────────────────────────────────────────
   useEffect(() => {
@@ -770,7 +784,11 @@ export default function Walkthrough() {
 
           {/* Tooltip card */}
           <div
-            style={{ ...tooltipStyle, zIndex: 9991 }}
+            ref={cardRef}
+            role="dialog"
+            aria-label={`Tour: ${STEPS[step].title}`}
+            tabIndex={-1}
+            style={{ ...tooltipStyle, zIndex: 9991, outline: "none" }}
             className={`bg-white rounded-2xl shadow-2xl border border-gray-200 flex flex-col overflow-hidden transition-opacity duration-75 ${positioned ? "opacity-100" : "opacity-0"}`}
           >
             {/* Progress bar */}
@@ -782,7 +800,7 @@ export default function Walkthrough() {
             </div>
 
             {/* Scrollable inner content */}
-            <div className="overflow-y-auto flex-1 p-5">
+            <div className="min-h-0 overflow-y-auto flex-1 p-5">
               {/* Dot nav + close */}
               <div className="flex items-center justify-between mb-3">
                 <div className="flex items-center gap-1.5">
@@ -817,12 +835,13 @@ export default function Walkthrough() {
 
               {/* Body */}
               <div className="text-sm text-gray-700">{STEPS[step].body}</div>
+            </div>
 
-              {/* Footer nav */}
-              <div className="flex items-center justify-between mt-5 pt-4 border-t border-gray-100">
+            {/* Footer nav — outside the scrolling part, so Next is always on screen */}
+              <div className="flex shrink-0 items-center justify-between border-t border-gray-100 px-5 py-3">
                 <button
                   onClick={handleClose}
-                  className="text-xs text-gray-400 hover:text-gray-600 transition-colors"
+                  className="text-xs text-gray-500 hover:text-gray-600 transition-colors"
                 >
                   Skip tour
                 </button>
@@ -847,7 +866,6 @@ export default function Walkthrough() {
                   </button>
                 </div>
               </div>
-            </div>
           </div>
         </>,
         document.body

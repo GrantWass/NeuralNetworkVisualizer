@@ -105,7 +105,7 @@ export function useAttentionExample(entry: ExampleManifestEntry | null) {
 export function ExamplesError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
     <div className="space-y-2 py-8 text-center">
-      <p className="text-sm text-red-500">{message}</p>
+      <p className="text-sm text-red-600">{message}</p>
       <button
         onClick={onRetry}
         className="text-xs underline underline-offset-4 hover:text-foreground"

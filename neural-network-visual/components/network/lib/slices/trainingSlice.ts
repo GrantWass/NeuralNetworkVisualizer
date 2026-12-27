@@ -1,10 +1,11 @@
 import type { StateCreator } from "zustand";
 import { toast } from "sonner";
-import { DATASETS } from "@/components/network/static/constants";
+import { DATASETS, DATASET_DEFAULTS, MAX_HIDDEN_LAYERS } from "@/components/network/static/constants";
 import { NetworkState, NeuronLayer } from "@/components/network/static/types";
 import { getExplanationText, DATASET_INFO } from "@/components/network/static/explanation";
 import { forwardPassSingle, computeStratifiedIndices } from "../networkUtils";
 import { fetchWithTimeout } from "../apiUtils";
+import type { NetworkSetup } from "../setupLink";
 
 interface ChangedConnection {
   li: number;
@@ -87,6 +88,7 @@ export interface TrainingSlice {
   updateHiddenLayer: (index: number, value: number) => void;
   updateActivation: (index: number, value: string) => void;
   handleDatasetChange: (newDataset: string) => void;
+  applySetup: (setup: NetworkSetup) => void;
   getExplanation: () => string;
   setWeight: (layerIndex: number, fromIndex: number, toIndex: number, newValue: number) => Promise<void>;
   predictDigit: (pixels: number[]) => Promise<void>;
@@ -473,7 +475,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
 
   addHiddenLayer: () => {
     const { hiddenLayers, activations } = get();
-    if (hiddenLayers.length < 3) {
+    if (hiddenLayers.length < MAX_HIDDEN_LAYERS) {
       set({
         hiddenLayers: [...hiddenLayers, 4],
         activations: [...activations, "relu"],
@@ -510,21 +512,22 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
   },
 
   handleDatasetChange: (newDataset: string) => {
-    // XOR: tanh avoids sigmoid's vanishing gradients (max derivative 0.25) without dying ReLU risk on 4 samples
-    // MNIST: larger hidden layers to handle 784 inputs; smaller LR for stability
-    const datasetDefaults =
-      newDataset === "xor"
-        ? { activations: ["tanh", "tanh"], hiddenLayers: [4, 4], learningRate: 0.3 }
-        : newDataset === "mnist"
-        ? { activations: ["relu", "relu"], hiddenLayers: [12, 10], learningRate: 0.05 }
-        : { activations: ["relu", "relu"], hiddenLayers: [4, 4], learningRate: 0.1 };
+    const defaults = DATASET_DEFAULTS[newDataset];
     set({
       dataset: newDataset,
       datasetInfo: DATASET_INFO[newDataset],
       drawnDigitPrediction: null,
-      ...datasetDefaults,
+      hiddenLayers: [...defaults.hiddenLayers],
+      activations: [...defaults.activations],
+      learningRate: defaults.learningRate,
     });
     get().initModelFrontend();
+  },
+
+  applySetup: ({ dataset, hiddenLayers, activations, learningRate, epochs }: NetworkSetup) => {
+    set({ dataset, datasetInfo: DATASET_INFO[dataset], hiddenLayers, activations, learningRate });
+    get().initModelFrontend();
+    set({ trainingEpochs: epochs }); // initModelFrontend resets this to 1
   },
 
   getExplanation: () => {

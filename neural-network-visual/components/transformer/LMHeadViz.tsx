@@ -170,7 +170,7 @@ export function LMHeadViz({ example }: { example: VizExample }) {
         <div className="flex-1 h-px bg-border min-w-4" />
         <button
           onClick={() => setShowMath((v) => !v)}
-          className="text-[10px] font-medium text-indigo-500 hover:text-indigo-400 transition-colors"
+          className="text-[10px] font-medium text-indigo-600 hover:text-indigo-800 transition-colors"
         >
           {showMath ? "hide math" : "show math"}
         </button>
@@ -179,19 +179,19 @@ export function LMHeadViz({ example }: { example: VizExample }) {
       {showMath && (
         <div className="rounded-lg border border-border bg-secondary/40 px-4 py-3 text-xs text-muted-foreground leading-relaxed max-w-2xl space-y-1.5">
           <p>
-            <code className="font-mono text-yellow-400">x_norm = LayerNorm(x_last)</code>
+            <code className="font-mono text-yellow-700">x_norm = LayerNorm(x_last)</code>
             {" "}— stabilize the final hidden state
           </p>
           <p>
-            <code className="font-mono text-indigo-400">logits = W_unembed · x_norm</code>
+            <code className="font-mono text-indigo-600">logits = W_unembed · x_norm</code>
             {" "}— one dot product per vocabulary word (50,257 total)
           </p>
           <p>
-            <code className="font-mono text-orange-400">scaled = logits / temperature</code>
+            <code className="font-mono text-orange-700">scaled = logits / temperature</code>
             {" "}— divide by T before softmax; T{"<"}1 sharpens, T{">"}1 flattens
           </p>
           <p>
-            <code className="font-mono text-green-400">probs = softmax(scaled[top-k]) = eˣ / Σeˣ</code>
+            <code className="font-mono text-green-700">probs = softmax(scaled[top-k]) = eˣ / Σeˣ</code>
             {" "}— renormalize over the top-k candidates only
           </p>
           <p>The word with the highest probability is sampled as the next token.</p>
@@ -215,7 +215,7 @@ export function LMHeadViz({ example }: { example: VizExample }) {
             onChange={(e) => setTemperature(Number(e.target.value))}
             className="w-28 h-1 accent-orange-400 cursor-pointer"
           />
-          <span className="font-mono text-[11px] text-orange-400 w-8 shrink-0">
+          <span className="font-mono text-[11px] text-orange-700 w-8 shrink-0">
             {temperature.toFixed(2)}
           </span>
           <span className="text-[9px] text-muted-foreground shrink-0">{tempLabel}</span>
@@ -244,7 +244,7 @@ export function LMHeadViz({ example }: { example: VizExample }) {
             onChange={(e) => setTopK(Number(e.target.value))}
             className="w-28 h-1 accent-green-400 cursor-pointer"
           />
-          <span className="font-mono text-[11px] text-green-400 w-5 shrink-0">{topK}</span>
+          <span className="font-mono text-[11px] text-green-700 w-5 shrink-0">{topK}</span>
           <span className="text-[9px] text-muted-foreground shrink-0">
             of 50,257 tokens
           </span>

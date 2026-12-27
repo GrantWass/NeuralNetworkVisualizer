@@ -78,7 +78,7 @@ export function RegressionChart({ network, originalData, yMean, yStd }: Regressi
     }
 
     // Axis tick labels
-    ctx.fillStyle = "#9ca3af";
+    ctx.fillStyle = "#6b7280";
     ctx.font = "9px sans-serif";
     ctx.textAlign = "left";
     ctx.fillText(minV.toFixed(0), 2, CANVAS - 3);
@@ -107,16 +107,16 @@ export function RegressionChart({ network, originalData, yMean, yStd }: Regressi
 
       {r2 !== null && (
         <div className="absolute top-0 right-0 bg-white/90 backdrop-blur-sm rounded px-2 py-1 border border-gray-200 shadow-sm">
-          <p className="text-[8px] text-gray-400 uppercase tracking-wide leading-none">
+          <p className="text-[8px] text-gray-500 uppercase tracking-wide leading-none">
             R²
           </p>
           <p
             className={`font-mono text-xs font-semibold leading-none mt-0.5 ${
               r2 > 0.8
-                ? "text-green-600"
+                ? "text-green-700"
                 : r2 > 0.5
-                  ? "text-yellow-600"
-                  : "text-red-500"
+                  ? "text-yellow-700"
+                  : "text-red-600"
             }`}
           >
             {r2.toFixed(3)}
@@ -125,13 +125,13 @@ export function RegressionChart({ network, originalData, yMean, yStd }: Regressi
       )}
 
       {!initialized ? (
-        <div className="flex items-center justify-center h-[200px] text-sm text-gray-400">
+        <div className="flex items-center justify-center h-[200px] text-sm text-gray-500">
           Train model to see predictions
         </div>
       ) : (
         <div className="flex flex-col items-center gap-1">
           <div className="relative">
-            <span className="absolute -left-5 top-1/2 -translate-y-1/2 -rotate-90 text-[9px] text-gray-400 whitespace-nowrap">
+            <span className="absolute -left-3 top-1/2 -translate-x-1/2 -translate-y-1/2 -rotate-90 text-[11px] sm:text-[9px] text-gray-500 whitespace-nowrap">
               Predicted MPG
             </span>
             <canvas
@@ -142,9 +142,9 @@ export function RegressionChart({ network, originalData, yMean, yStd }: Regressi
               style={{ maxWidth: CANVAS }}
             />
           </div>
-          <span className="text-[9px] text-gray-400">Actual MPG</span>
+          <span className="text-[11px] sm:text-[9px] text-gray-500">Actual MPG</span>
 
-          <div className="flex gap-3 text-[9px] text-gray-500 mt-0.5">
+          <div className="flex gap-3 text-[11px] sm:text-[9px] text-gray-500 mt-0.5">
             <span className="flex items-center gap-1">
               <span className="inline-block w-5 border-t border-dashed border-gray-400" />
               Perfect
@@ -159,7 +159,7 @@ export function RegressionChart({ network, originalData, yMean, yStd }: Regressi
             </span>
           </div>
 
-          <p className="text-[10px] text-gray-400 text-center mt-1 leading-snug">
+          <p className="text-[11px] sm:text-[10px] text-gray-500 text-center mt-1 leading-snug">
             Points on the diagonal = perfect predictions. Scatter = error.
           </p>
         </div>

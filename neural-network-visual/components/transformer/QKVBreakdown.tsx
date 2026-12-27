@@ -118,7 +118,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
             className={[
               "px-3 py-1 rounded-md text-sm font-mono border transition-colors",
               i === selectedTokenIdx
-                ? "bg-indigo-500 text-white border-indigo-500"
+                ? "bg-indigo-600 text-white border-indigo-600"
                 : "bg-background border-border hover:border-indigo-400 hover:bg-indigo-50 dark:hover:bg-indigo-950",
             ].join(" ")}
           >
@@ -139,7 +139,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
               className={[
                 "px-2.5 py-0.5 rounded text-xs font-mono border transition-colors",
                 slot === selectedHeadSlot
-                  ? "bg-indigo-500 text-white border-indigo-500"
+                  ? "bg-indigo-600 text-white border-indigo-600"
                   : "bg-background border-border hover:border-indigo-400",
               ].join(" ")}
             >
@@ -167,9 +167,9 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
               Dimensions where this Query and a token’s Key share the same sign contribute
               positively to the similarity score.
             </p>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Vector values">
               <div className="flex items-center gap-3 min-w-0">
-                <span className="text-xs font-mono text-indigo-500 w-20 shrink-0 text-right font-semibold">
+                <span className="text-xs font-mono text-indigo-600 w-20 shrink-0 text-right font-semibold">
                   {truncate(tokens[selectedTokenIdx])}
                 </span>
                 <VectorStrip vec={qVecs[selectedTokenIdx]} maxAbs={maxAbsVec} />
@@ -194,14 +194,14 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
               color pattern), the dot product will be high and that token will attract
               more attention weight.
             </p>
-            <div className="overflow-x-auto">
+            <div className="overflow-x-auto" tabIndex={0} role="group" aria-label="Vector values">
               <div className="space-y-1 min-w-0">
                 {tokens.map((t, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <span
                       className={[
                         "text-xs font-mono w-20 shrink-0 text-right",
-                        i === selectedTokenIdx ? "text-indigo-500 font-semibold" : "text-muted-foreground",
+                        i === selectedTokenIdx ? "text-indigo-600 font-semibold" : "text-muted-foreground",
                       ].join(" ")}
                     >
                       {truncate(t)}
@@ -226,7 +226,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
                   they disagree subtract. Dividing by √64 = 8 prevents scores from growing so
                   large that softmax saturates and gradients vanish during training.
                 </Gloss>
-                <span className="ml-2 font-normal text-muted-foreground/70">Q · K / √d</span>
+                <span className="ml-2 font-normal text-muted-foreground">Q · K / √d</span>
               </p>
               <p className="text-xs text-muted-foreground">
                 Raw values before softmax. Can be positive or negative.
@@ -234,7 +234,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
               <div className="space-y-1 mt-1">
                 {tokens.map((t, i) => (
                   <div key={i} className="flex items-center gap-3">
-                    <span className={["text-xs font-mono w-20 shrink-0 text-right", i === selectedTokenIdx ? "text-indigo-500 font-semibold" : "text-muted-foreground"].join(" ")}>
+                    <span className={["text-xs font-mono w-20 shrink-0 text-right", i === selectedTokenIdx ? "text-indigo-600 font-semibold" : "text-muted-foreground"].join(" ")}>
                       {truncate(t)}
                     </span>
                     <div className="h-3 bg-indigo-100 dark:bg-indigo-950 rounded overflow-hidden w-32">
@@ -258,7 +258,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
                 attention concentrates — the highest-scoring token captures a disproportionately
                 large fraction of the budget while low-scoring tokens receive almost nothing.
               </Gloss>
-              <span className="ml-2 font-normal text-muted-foreground/70">softmax(scores)</span>
+              <span className="ml-2 font-normal text-muted-foreground">softmax(scores)</span>
             </p>
             <p className="text-xs text-muted-foreground">
               Probabilities summing to 100%. Same ordering as scores.
@@ -266,7 +266,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
             <div className="space-y-1 mt-1">
               {tokens.map((t, i) => (
                 <div key={i} className="flex items-center gap-3">
-                  <span className={["text-xs font-mono w-20 shrink-0 text-right", i === selectedTokenIdx ? "text-indigo-500 font-semibold" : "text-muted-foreground"].join(" ")}>
+                  <span className={["text-xs font-mono w-20 shrink-0 text-right", i === selectedTokenIdx ? "text-indigo-600 font-semibold" : "text-muted-foreground"].join(" ")}>
                     {truncate(t)}
                   </span>
                   <div className="h-3 bg-indigo-100 dark:bg-indigo-950 rounded overflow-hidden w-32">
@@ -307,7 +307,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
           </p>
 
           {/* Equation */}
-          <div className="rounded-md border border-border bg-muted/40 px-4 py-3 space-y-2 overflow-x-auto">
+          <div className="rounded-md border border-border bg-muted/40 px-4 py-3 space-y-2 overflow-x-auto" tabIndex={0} role="group" aria-label="Output formula">
             {/* General form */}
             <p className="text-xs font-mono text-foreground whitespace-nowrap">
               output({tokens[selectedTokenIdx]}) = Σᵢ wᵢ · V(tokenᵢ)
@@ -319,7 +319,7 @@ export const QKVBreakdown: React.FC<QKVBreakdownProps> = ({
                 const pct = (headWeightRow[i] * 100).toFixed(1);
                 return (
                   <span key={i}>
-                    <span className={headWeightRow[i] === Math.max(...headWeightRow) ? "text-indigo-500 font-semibold" : ""}>
+                    <span className={headWeightRow[i] === Math.max(...headWeightRow) ? "text-indigo-600 font-semibold" : ""}>
                       {pct}%·V({t})
                     </span>
                     {i < tokens.length - 1 && <span className="text-muted-foreground/50"> + </span>}

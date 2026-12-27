@@ -142,7 +142,11 @@ export default function AboutPage() {
             That professor has been showing it to his students consistently ever since. It has
             become a regular part of how he introduces deep learning in his courses — something
             I genuinely didn&apos;t expect when I started. Knowing it works as a teaching tool
-            is the most useful and rewarding feedback I could get.
+            is the most useful and rewarding feedback I could get. If you teach, there&apos;s a{" "}
+            <Link href="/teach" className="underline underline-offset-4 hover:text-foreground">
+              ready-made lesson plan
+            </Link>
+            .
           </p>
           <p className="text-muted-foreground leading-relaxed">
             Beyond the classroom, the site is free and open to anyone building intuition for
@@ -192,7 +196,7 @@ export default function AboutPage() {
           </ul>
         </section>
 
-        <section className="space-y-3 border-t border-border pt-6">
+        <section id="contact" className="scroll-mt-20 space-y-3 border-t border-border pt-6">
           <h2 className="text-lg font-semibold">Get in touch</h2>
           <p className="text-muted-foreground leading-relaxed">
             If you&apos;re using this in a course, have feedback, or just want to say hello —
