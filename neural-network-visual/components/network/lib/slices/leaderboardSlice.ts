@@ -14,11 +14,8 @@ export interface LeaderboardSubmitResponse {
   accepted: boolean;
   rank: number | null;
   entries: LeaderboardEntry[];
+  error?: string;
 }
-
-const EPOCH_CAPS: Record<string, number | null> = {
-  xor: null, iris: 100, auto_mpg: 200, mnist: 300,
-};
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
@@ -68,29 +65,24 @@ export const createLeaderboardSlice: StateCreator<any, [], [], LeaderboardSlice>
   },
 
   submitLeaderboardScore: async (username: string) => {
-    const { dataset, submittableScore, xorEpochsTo100, epoch } = get();
+    const { dataset, sessionId, requestToken, submittableScore, xorEpochsTo100, leaderboardSubmitting } = get();
     const score = dataset === "xor" ? xorEpochsTo100 : submittableScore;
-    if (score === null) return null;
-
-    const cap = EPOCH_CAPS[dataset];
-    const submittedEpoch = dataset === "xor"
-      ? (xorEpochsTo100 ?? epoch)
-      : cap !== null ? Math.min(epoch, cap) : epoch;
+    if (score === null || !sessionId || leaderboardSubmitting) return null;
 
     set({ leaderboardSubmitting: true });
     try {
       const res = await fetchWithTimeout(`${API_URL}/leaderboard/submit`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ dataset, score, epoch: submittedEpoch, username }),
+        body: JSON.stringify({ session_id: sessionId, username }),
       });
       const data: LeaderboardSubmitResponse & { detail?: string } = await res.json();
+      if (get().requestToken !== requestToken || get().sessionId !== sessionId) return null;
       if (!res.ok) {
-        // Don't report a server failure as a qualification miss
-        toast.error("Submission failed", {
-          description: data?.detail || `Server responded with ${res.status}. Please try again.`,
-        });
-        return null;
+        return {
+          accepted: false, rank: null, entries: [],
+          error: typeof data.detail === "string" ? data.detail : `Server responded with ${res.status}. Please try again.`,
+        };
       }
       if (data.accepted) {
         set((state: LeaderboardSlice) => ({ leaderboard: { ...state.leaderboard, [dataset]: data.entries } }));

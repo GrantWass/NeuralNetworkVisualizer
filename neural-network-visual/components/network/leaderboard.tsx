@@ -93,7 +93,9 @@ export default function LeaderboardPanel() {
       return;
     }
     const result = await submitLeaderboardScore(username.trim());
-    if (result?.accepted && result.rank !== null) {
+    if (result?.error) {
+      setSubmitError(result.error);
+    } else if (result?.accepted && result.rank !== null) {
       setSubmitted({ rank: result.rank });
     } else if (result && !result.accepted) {
       setSubmitError("Score didn't make the top 10 this time!");
@@ -220,7 +222,8 @@ export default function LeaderboardPanel() {
                     {leaderboardSubmitting ? "…" : "Submit"}
                   </button>
                 </div>
-                {submitError && <p className="text-[11px] text-red-500">{submitError}</p>}
+                <p className="text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
+                {submitError && <p role="alert" className="text-[11px] text-red-500">{submitError}</p>}
               </div>
             ) : (
               <p className="text-[11px] text-gray-400 text-center">

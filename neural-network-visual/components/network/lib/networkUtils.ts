@@ -1,4 +1,16 @@
-import type { NeuronLayer } from "@/components/network/static/types";
+import type { NetworkState, NeuronLayer } from "@/components/network/static/types";
+
+// Missing activations are not zero-confidence predictions. Validate the whole
+// output row before selecting a class or displaying any result for a sample.
+export function getSampleOutput(network: NetworkState | null, dataset: string | undefined, sampleIndex: number): number[] | null {
+  if (!network?.initialized || !dataset) return null;
+  const expected = dataset === "iris" ? 3 : dataset === "mnist" ? 10 : 1;
+  const output = network.layers[network.layers.length - 2]?.A?.[sampleIndex];
+  if (!output || output.length !== expected || !output.every(Number.isFinite)) return null;
+  if (dataset !== "auto_mpg" && output.some(value => value < 0 || value > 1)) return null;
+  if ((dataset === "iris" || dataset === "mnist") && Math.abs(output.reduce((sum, value) => sum + value, 0) - 1) > 0.001) return null;
+  return output;
+}
 
 export function applyActivation(z: number[], activation: string): number[] {
   switch (activation) {

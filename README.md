@@ -54,6 +54,26 @@ invoke permission with a source ARN of the form
 `arn:aws:execute-api:<region>:<account>:<api-id>/*/*/<path>` — no method
 segment.
 
+## Leaderboard verification
+
+`POST /leaderboard/submit` accepts `{session_id, username}`. Scores, datasets,
+and epoch counts are derived from the stored session, never from the client.
+The server records held-out accuracy at epoch 100 (Iris) or 300 (MNIST), MAE in
+original units at epoch 200 (Auto MPG), and the first epoch with 100% XOR
+accuracy. The recorded result survives further training and session reloads.
+Editing weights disqualifies that session; initialize a fresh model to compete.
+Sessions created before score verification was deployed must also be restarted.
+
+Each accepted submission binds one case-insensitive name to one training session
+on that dataset's leaderboard. A different session cannot take that name, and a
+session cannot submit under multiple names. Reservations survive session expiry
+and removal from the top 10. Existing names are reserved without an owner and
+cannot be claimed retroactively. Ownership is stored separately from public
+scores and committed atomically with the score in the existing leaderboard table.
+
+Release the backend before promoting a frontend that uses this submission
+contract. Older clients must refresh after the coordinated release.
+
 ## Frontend development
 
 ```bash

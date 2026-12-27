@@ -1,0 +1,6 @@
+# The frontend is the only Vercel application in this repository.
+backend/
+.claude/
+
+# Generated local model; browser inference loads its CloudFront-hosted copy.
+neural-network-visual/public/models/

@@ -149,12 +149,14 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
   },
 
   initModel: async () => {
+    if (get().isInitializing) return;
     const { hiddenLayers, activations, dataset, sessionId: prevSessionId } = get();
     // Don't orphan the previous Lambda session (3h TTL) when re-initializing
     if (prevSessionId) {
       fetch(`${API_URL}/clear_session?session_id=${prevSessionId}`, { method: "POST" }).catch(() => {});
     }
-    set({ isInitializing: true, requestToken: get().requestToken + 1 });
+    const requestToken = get().requestToken + 1;
+    set({ isInitializing: true, sessionId: null, requestToken });
     try {
       const response = await fetchWithTimeout(`${API_URL}/init_model`, {
         method: "POST",
@@ -166,6 +168,12 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         }),
       });
       const data = await response.json();
+      if (get().requestToken !== requestToken) {
+        if (response.ok && data.session_id) {
+          fetch(`${API_URL}/clear_session?session_id=${data.session_id}`, { method: "POST" }).catch(() => {});
+        }
+        return;
+      }
       if (response.ok) {
         set({ sessionId: data.session_id });
         const totalLayers = hiddenLayers.length + 2;
@@ -185,6 +193,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         const sampleIndexMap = computeStratifiedIndices(data.original_train_data, dataset);
         set({
           network: { input: [[]], layers, initialized: true },
+          sampleIndex: 0,
           originalData: data.original_train_data,
           sampleIndexMap,
           configOpen: false,
@@ -210,17 +219,20 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         throw new Error(serverErrorMessage(data) || "Failed to initialize model");
       }
     } catch (error) {
+      if (get().requestToken !== requestToken) return;
       console.error("Error initializing model:", error);
       const msg = error instanceof Error ? error.message : "";
       toast.error("Initialization failed", {
         description: msg || "Could not connect to the backend. Make sure the server is running.",
       });
     } finally {
-      set({ isInitializing: false });
+      if (get().requestToken === requestToken) set({ isInitializing: false });
     }
   },
 
   initModelFrontend: () => {
+    // Invalidate training immediately, while preserving the chosen architecture.
+    void get().clearSessionAndReset();
     const { hiddenLayers, activations, dataset } = get();
     let inputSize = 0;
     let outputSize = 0;
@@ -242,32 +254,26 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
       ? "softmax"
       : dataset === "xor" ? "sigmoid" : "linear";
     const layers = layerSizes.map((size, index) => {
-      const activation = index === totalLayers - 1 ? outputActivation : activations[index] || "relu";
+      const activation = index === 0 ? "linear"
+        : index === totalLayers - 1 ? outputActivation : activations[index - 1] || "relu";
       const layer = new NeuronLayer(size, activation, index, totalLayers);
       layer.initWeightsAndBiases(size, index + 1 === layerSizes.length ? 0 : layerSizes[index + 1]);
       return layer;
     });
     set({ network: { input: [[]], layers, initialized: false }, name: accuracyMetric, configOpen: true });
-    get().clearSessionAndReset();
   },
 
   clearSessionAndReset: async () => {
-    const { sessionId, dataset } = get();
-    const resetDefaults = dataset === "xor"
-      ? { learningRate: 0.3, activations: ["tanh", "tanh"], hiddenLayers: [4, 4] }
-      : { learningRate: 0.1, activations: ["relu", "relu"], hiddenLayers: [4, 4] };
-    // Always reset local state — even without a live session — so switching
-    // datasets or architecture can't leave stale losses/metrics behind
-    try {
-      if (sessionId) {
-        await fetchWithTimeout(`${API_URL}/clear_session?session_id=${sessionId}`, { method: "POST" });
-      }
-    } catch (error) {
-      // Orphaned server sessions expire via TTL; the local reset still proceeds
-      console.error("Error clearing session:", error);
-    }
+    const { sessionId } = get();
+    // Reset before awaiting remote cleanup so a slow response cannot erase newer edits.
     set({
       sessionId: null,
+      runModel: false,
+      isInitializing: false,
+      sampleIndex: 0,
+      changedConnections: [],
+      drawnDigitPrediction: null,
+      drawnDigitPixels: null,
       configOpen: true,
       hoveredConnection: null,
       hoveredNode: null,
@@ -287,9 +293,15 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
       xorEpochsTo100: null,
       trainingEpochs: 1,
       requestToken: get().requestToken + 1,
-      ...resetDefaults,
     });
-    if (sessionId) toast("Model reset");
+    try {
+      if (sessionId) {
+        await fetchWithTimeout(`${API_URL}/clear_session?session_id=${sessionId}`, { method: "POST" });
+      }
+    } catch (error) {
+      // Orphaned server sessions expire via TTL; local state is already reset.
+      console.error("Error clearing session:", error);
+    }
   },
 
   runTrainingCycle: async () => {
@@ -398,6 +410,11 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
             newSubmittableScore = newTestAccuracies[scoreEpoch - 1] ?? null;
           }
 
+          if ("leaderboard_score" in data) {
+            newSubmittableScore = data.leaderboard_score;
+            newXorEpochsTo100 = state.dataset === "xor" ? data.leaderboard_epoch : null;
+          }
+
           return {
             ...state,
             network: {
@@ -441,6 +458,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         throw new Error(serverErrorMessage(data) || "Failed to run training cycle");
       }
     } catch (error) {
+      if (get().requestToken !== requestToken) return;
       console.error("Error running training cycle:", error);
       const msg = error instanceof Error ? error.message : "";
       toast.error("Training failed", {
@@ -449,7 +467,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
           : msg,
       });
     } finally {
-      get().setRunModel(false);
+      if (get().requestToken === requestToken) get().setRunModel(false);
     }
   },
 
@@ -515,7 +533,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
   },
 
   setWeight: async (layerIndex: number, fromIndex: number, toIndex: number, newValue: number) => {
-    const { sessionId, network } = get();
+    const { sessionId, network, requestToken } = get();
     if (!sessionId || !network) return;
     try {
       const response = await fetchWithTimeout(`${API_URL}/set_weights`, {
@@ -524,6 +542,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         body: JSON.stringify({ session_id: sessionId, layer_index: layerIndex, from_index: fromIndex, to_index: toIndex, new_value: newValue }),
       });
       const data = await response.json();
+      if (get().requestToken !== requestToken || get().sessionId !== sessionId) return;
       if (response.ok) {
         set((state: TrainingSlice) => {
           const updatedLayers = state.network?.layers.map((layer, index) => {
@@ -537,7 +556,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
             }
             return layer;
           }) ?? [];
-          return { ...state, network: { ...state.network!, layers: updatedLayers } };
+          return { ...state, network: { ...state.network!, layers: updatedLayers }, submittableScore: null, xorEpochsTo100: null };
         });
         toast.success("Weight updated", {
           description: `Layer ${layerIndex}, neuron ${fromIndex} → ${toIndex} set to ${newValue.toFixed(4)}`,
@@ -550,13 +569,14 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         throw new Error(serverErrorMessage(data) || "Failed to update weight");
       }
     } catch (error) {
+      if (get().requestToken !== requestToken || get().sessionId !== sessionId) return;
       const msg = error instanceof Error ? error.message : "";
       toast.error("Weight update failed", { description: msg.startsWith("Failed to") || !msg ? "Could not apply the new weight value." : msg });
     }
   },
 
   predictDigit: async (pixels: number[]) => {
-    const { sessionId } = get();
+    const { sessionId, requestToken } = get();
     if (!sessionId) {
       toast.error("No model initialized", { description: "Initialize the model before predicting." });
       return;
@@ -568,6 +588,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         body: JSON.stringify({ session_id: sessionId, pixels }),
       });
       const data = await response.json();
+      if (get().requestToken !== requestToken || get().sessionId !== sessionId) return;
       if (response.ok) {
         const prediction = { predictedClass: data.predicted_class, confidences: data.confidences };
         set((state: TrainingSlice) => {
@@ -603,6 +624,7 @@ export const createTrainingSlice: StateCreator<any, [], [], TrainingSlice> = (se
         throw new Error(serverErrorMessage(data) || "Prediction failed");
       }
     } catch (error) {
+      if (get().requestToken !== requestToken || get().sessionId !== sessionId) return;
       console.error("Prediction error:", error);
       const msg = error instanceof Error ? error.message : "";
       toast.error("Prediction failed", { description: msg.startsWith("Prediction") || !msg ? "Could not run prediction." : msg });

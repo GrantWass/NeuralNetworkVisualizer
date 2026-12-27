@@ -1,8 +1,8 @@
 "use client"
 
 import useStore from "@/components/network/lib/store";
-import { Network, GradientFlowOverlay } from "@/components/network/network";
-import { useEffect, useRef, useState } from "react";
+import { Network } from "@/components/network/network";
+import { useEffect, useState } from "react";
 
 const Legend = () => (
   <div className="flex flex-wrap items-center justify-center gap-4 mt-3 text-xs text-gray-600 px-2">
@@ -50,7 +50,6 @@ const Graph = () => {
         stepLayerHighlight,
         yMean,
         yStd,
-        epoch,
         getDisplayIndex,
     } = useStore();
 
@@ -71,21 +70,6 @@ const Graph = () => {
             return () => clearTimeout(timer);
         }
     }, [changedConnections]);
-
-    // Gradient flow animation: trigger on each completed training epoch
-    const [gradAnimKey, setGradAnimKey] = useState(0);
-    const [showGradFlow, setShowGradFlow] = useState(false);
-    const prevEpochRef = useRef(0);
-
-    useEffect(() => {
-        if (epoch > 0 && epoch !== prevEpochRef.current) {
-            prevEpochRef.current = epoch;
-            setGradAnimKey(k => k + 1);
-            setShowGradFlow(true);
-            const timer = setTimeout(() => setShowGradFlow(false), 1800);
-            return () => clearTimeout(timer);
-        }
-    }, [epoch]);
 
     return (
         <div data-tour="network-svg" className="grid place-items-center w-full mt-8 mb-2">

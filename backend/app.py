@@ -1,19 +1,21 @@
+import hashlib
 import hmac
 import json
 import os
 import re
 import secrets
+import threading
 import time
 import uuid
 from collections import OrderedDict
 from decimal import Decimal
-from typing import List, Optional, Union
+from typing import Annotated, List, Literal, Optional, Union
 
 import numpy as np
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from mangum import Mangum
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from datasets import load_dataset  # Assume a function to load the dataset
 
@@ -57,6 +59,7 @@ def _get_aws():
         _aws = {
             "sessions": dynamodb.Table("nn-sessions"),
             "leaderboard": dynamodb.Table("nn-leaderboard"),
+            "dynamodb_client": boto3.client("dynamodb", region_name=AWS_REGION),
             "assignments": dynamodb.Table("nn-assignments"),
             "submissions": dynamodb.Table("nn-submissions"),
             "s3": boto3.client("s3", region_name=AWS_REGION),
@@ -77,6 +80,7 @@ _session_cache: OrderedDict = OrderedDict()
 
 # In-process store for SESSION_BACKEND=local
 _local_sessions: dict = {}
+_leaderboard_lock = threading.Lock()
 
 
 def _cache_get(session_id: str) -> Optional[dict]:
@@ -102,36 +106,103 @@ def _cache_evict(session_id: str) -> None:
 def _leaderboard_read(dataset: str) -> tuple[list, Optional[int]]:
     if SESSION_BACKEND == "local":
         entries = _local_sessions.get(f"leaderboard:{dataset}", [])
-        return [dict(e) for e in entries], None
-    resp = _get_aws()["leaderboard"].get_item(Key={"dataset": dataset})
+        return _unique_leaderboard_entries(dataset, entries), _local_sessions.get(f"leaderboard-version:{dataset}")
+    resp = _get_aws()["leaderboard"].get_item(Key={"dataset": dataset}, ConsistentRead=True)
     item = resp.get("Item", {})
-    return item.get("entries", []), item.get("updated_at")
+    return _unique_leaderboard_entries(dataset, item.get("entries", [])), item.get("updated_at")
 
 
-def _leaderboard_write(dataset: str, raw_entries: list, prev_updated_at: Optional[int]) -> bool:
-    # Conditional write so concurrent submissions can't clobber each other;
-    # returns False when another writer modified the entry in the meantime.
-    updated_at = int(time.time())
+def _claim_key(dataset: str, kind: str, value: str) -> str:
+    return f"claim:{dataset}:{kind}:{value}"
+
+
+def _claim_read(key: str) -> dict:
     if SESSION_BACKEND == "local":
-        _local_sessions[f"leaderboard:{dataset}"] = raw_entries
+        return dict(_local_sessions.get(key, {}))
+    return _get_aws()["leaderboard"].get_item(Key={"dataset": key}, ConsistentRead=True).get("Item", {})
+
+
+def _leaderboard_write(dataset: str, raw_entries: list, prev_updated_at: Optional[int],
+                       *, username: Optional[str] = None, owner: Optional[str] = None,
+                       legacy_names: tuple = ()) -> bool:
+    updated_at = max(int(time.time()), int(prev_updated_at or 0) + 1)
+    item = {"dataset": dataset, "entries": raw_entries, "updated_at": updated_at}
+    claims = []
+    if username is not None and owner is not None:
+        claims = [
+            ({"dataset": _claim_key(dataset, "name", username), "owner": owner}, "owner", owner),
+            ({"dataset": _claim_key(dataset, "session", owner), "username": username}, "username", username),
+        ]
+        claims.extend(({
+            "dataset": _claim_key(dataset, "name", name), "owner": "legacy",
+        }, "owner", "legacy") for name in set(legacy_names))
+    if SESSION_BACKEND == "local":
+        with _leaderboard_lock:
+            if _local_sessions.get(f"leaderboard-version:{dataset}") != prev_updated_at:
+                return False
+            for claim, field, value in claims:
+                existing = _local_sessions.get(claim["dataset"])
+                if existing is not None and existing.get(field) != value:
+                    return False
+            _local_sessions[f"leaderboard:{dataset}"] = raw_entries
+            _local_sessions[f"leaderboard-version:{dataset}"] = updated_at
+            for claim, _, _ in claims:
+                _local_sessions[claim["dataset"]] = claim
         return True
-    leaderboard_table = _get_aws()["leaderboard"]
+    table = _get_aws()["leaderboard"]
+    condition = "attribute_not_exists(updated_at)" if prev_updated_at is None else "updated_at = :prev"
+    put = {"Item": item, "ConditionExpression": condition}
+    if prev_updated_at is not None:
+        put["ExpressionAttributeValues"] = {":prev": prev_updated_at}
+    if not claims:
+        try:
+            table.put_item(**put)
+            return True
+        except table.meta.client.exceptions.ConditionalCheckFailedException:
+            return False
+
+    # Claim records have no TTL: an expired or displaced session's name stays reserved.
+    # The three writes succeed together or not at all, including legacy reservations.
+    from boto3.dynamodb.types import TypeSerializer
+    from botocore.exceptions import ClientError
+    serializer = TypeSerializer()
+    puts = [{**put, "TableName": table.name}]
+    for claim, field, value in claims:
+        puts.append({
+            "TableName": table.name, "Item": claim,
+            "ConditionExpression": "attribute_not_exists(#pk) OR #field = :value",
+            "ExpressionAttributeNames": {"#pk": "dataset", "#field": field},
+            "ExpressionAttributeValues": {":value": value},
+        })
+    for entry in puts:
+        entry["Item"] = {key: serializer.serialize(value) for key, value in entry["Item"].items()}
+        if "ExpressionAttributeValues" in entry:
+            entry["ExpressionAttributeValues"] = {
+                key: serializer.serialize(value) for key, value in entry["ExpressionAttributeValues"].items()
+            }
     try:
-        leaderboard_table.put_item(
-            Item={
-                "dataset": dataset,
-                "entries": raw_entries,
-                "updated_at": updated_at,
-            },
-            ConditionExpression="attribute_not_exists(updated_at) OR updated_at = :prev",
-            ExpressionAttributeValues={":prev": prev_updated_at},
-        )
+        _get_aws()["dynamodb_client"].transact_write_items(TransactItems=[{"Put": entry} for entry in puts])
         return True
-    except leaderboard_table.meta.client.exceptions.ConditionalCheckFailedException:
-        return False
+    except ClientError as error:
+        if error.response["Error"]["Code"] in ("TransactionCanceledException", "TransactionConflictException"):
+            return False
+        raise
 
 def _is_better(dataset: str, new_score: float, existing_score: float) -> bool:
     return new_score > existing_score if LEADERBOARD_CONFIG[dataset]["higher_is_better"] else new_score < existing_score
+
+
+def _unique_leaderboard_entries(dataset: str, entries: list) -> list:
+    """Keep the best score per name, including duplicates already in storage."""
+    best = {}
+    for entry in entries:
+        key = entry["username"].strip().casefold()
+        if key not in best or _is_better(dataset, float(entry["score"]), float(best[key]["score"])):
+            best[key] = dict(entry)
+    return sorted(
+        best.values(), key=lambda entry: float(entry["score"]),
+        reverse=LEADERBOARD_CONFIG[dataset]["higher_is_better"],
+    )[:MAX_LEADERBOARD_ENTRIES]
 
 
 def _qualifies_for_top10(dataset: str, score: float, entries: list) -> Optional[int]:
@@ -160,9 +231,8 @@ class LeaderboardResponse(BaseModel):
     entries: List[LeaderboardEntry]
 
 class LeaderboardSubmitRequest(BaseModel):
-    dataset: str
-    score: float
-    epoch: int
+    model_config = ConfigDict(extra="forbid")
+    session_id: str
     username: str
 
 class LeaderboardSubmitResponse(BaseModel):
@@ -179,6 +249,8 @@ def _save_session(session_id: str, session: dict) -> None:
         "network": session["network"].to_state(),
         "dataset": session["dataset"],
         "epochs_trained": session.get("epochs_trained", 0),
+        "leaderboard_result": session.get("leaderboard_result"),
+        "leaderboard_eligible": session.get("leaderboard_eligible", False),
     }).encode()
     if SESSION_BACKEND == "local":
         _local_sessions[session_id] = payload
@@ -193,9 +265,9 @@ def _save_session(session_id: str, session: dict) -> None:
     })
 
 
-def _load_session(session_id: str) -> Optional[dict]:
+def _load_session(session_id: str, *, refresh: bool = False) -> Optional[dict]:
     cached = _cache_get(session_id)
-    if cached is not None:
+    if cached is not None and not refresh:
         return cached
     if SESSION_BACKEND == "local":
         payload = _local_sessions.get(session_id)
@@ -217,6 +289,8 @@ def _load_session(session_id: str) -> Optional[dict]:
         "network": NeuralNetwork.from_state(data["network"]),
         "dataset": data["dataset"],
         "epochs_trained": data.get("epochs_trained", 0),
+        "leaderboard_result": data.get("leaderboard_result"),
+        "leaderboard_eligible": data.get("leaderboard_eligible", False),
     }
     _cache_put(session_id, session)
     return session
@@ -231,9 +305,9 @@ def _delete_session(session_id: str) -> None:
 
 # ------------------ Model Initialization Request ------------------ #
 class InitModelRequest(BaseModel):
-    layer_sizes: List[int]  # List of layer sizes, excluding input & output
-    activations: List[str]  # Activation function for each layer (except input)
-    dataset: str  # Name of dataset (e.g., "iris", "auto_mpg")
+    layer_sizes: List[Annotated[int, Field(strict=True, ge=1, le=128)]] = Field(min_length=1, max_length=3)
+    activations: List[Literal["relu", "sigmoid", "tanh", "linear"]] = Field(min_length=1, max_length=3)
+    dataset: Literal["iris", "auto_mpg", "xor", "mnist"]
 
 class InitModelResponse(BaseModel):
     message: str
@@ -248,14 +322,13 @@ class InitModelResponse(BaseModel):
 def init_model(request: InitModelRequest):
     session_id = str(uuid.uuid4())  # Generate a unique session ID
 
+    if len(request.activations) != len(request.layer_sizes):
+        raise HTTPException(status_code=400, detail="Activations length must match number of layers.")
+
     # Load dataset
     X_train, _, Y_train, _, input_size, output_size, output_activation, original_train_data, y_mean, y_std = load_dataset(request.dataset)
 
     layers = [input_size] + request.layer_sizes + [output_size]
-
-    # Ensure activations length matches hidden + output layers
-    if len(request.activations) != len(request.layer_sizes):
-        raise HTTPException(status_code=400, detail="Activations length must match number of layers.")
 
     activations = request.activations + [output_activation]
     network = NeuralNetwork(layers, activations, optimizer="batch")
@@ -265,6 +338,7 @@ def init_model(request: InitModelRequest):
         "network": network,
         "dataset": request.dataset,
         "epochs_trained": 0,
+        "leaderboard_eligible": True,
     })
 
     return InitModelResponse(
@@ -308,6 +382,8 @@ class TrainResult(BaseModel):
 class TrainResponse(BaseModel):
     training_results: List[TrainResult]
     epochs_trained: int  # cumulative for this session (server-side bookkeeping)
+    leaderboard_score: Optional[float] = None
+    leaderboard_epoch: Optional[int] = None
 
 @app.post("/train", response_model=TrainResponse)
 def train_model(request: TrainRequest):
@@ -316,7 +392,7 @@ def train_model(request: TrainRequest):
         raise HTTPException(status_code=404, detail="Session not found. Call /init_model first.")
 
     network = session["network"]
-    X_train, X_test, Y_train, Y_test, _, _, output_activation, _, _, _ = load_dataset(session["dataset"])
+    X_train, X_test, Y_train, Y_test, _, _, output_activation, _, _, y_std = load_dataset(session["dataset"])
 
     training_results = []
 
@@ -362,6 +438,18 @@ def train_model(request: TrainRequest):
         test_loss = loss_function(Y_test_hat, Y_test, "mse" if output_activation == "linear" else "cross-entropy")
         test_metric = calculate_metric(Y_test_hat, Y_test, output_activation)
 
+        # Preserve the official held-out score at the required epoch, including
+        # when a multi-epoch request crosses the cutoff and training continues.
+        absolute_epoch = session.get("epochs_trained", 0) + epoch + 1
+        cap = LEADERBOARD_CONFIG[session["dataset"]]["epoch_cap"]
+        qualifies = (session["dataset"] == "xor" and test_metric >= 100) or absolute_epoch == cap
+        if session.get("leaderboard_eligible", False) and not session.get("leaderboard_result") and qualifies:
+            score = absolute_epoch if session["dataset"] == "xor" else float(test_metric)
+            if output_activation == "linear" and y_std is not None:
+                score *= y_std
+            if np.isfinite(score):
+                session["leaderboard_result"] = {"score": score, "epoch": absolute_epoch}
+
         training_results.append(TrainResult(
             epoch=epoch + 1,
             input=X_train[:30].tolist() if is_last else [],
@@ -376,7 +464,11 @@ def train_model(request: TrainRequest):
 
     session["epochs_trained"] = session.get("epochs_trained", 0) + request.epochs
     _save_session(request.session_id, session)
-    return TrainResponse(training_results=training_results, epochs_trained=session["epochs_trained"])
+    official = session.get("leaderboard_result") or {}
+    return TrainResponse(
+        training_results=training_results, epochs_trained=session["epochs_trained"],
+        leaderboard_score=official.get("score"), leaderboard_epoch=official.get("epoch"),
+    )
 
 
 # ------------------ Set Weight ------------------ #
@@ -392,6 +484,8 @@ class SetWeightResponse(BaseModel):
 
 @app.post("/set_weights", response_model=SetWeightResponse)
 def set_weight(request: SetWeightRequest):
+    if not np.isfinite(request.new_value):
+        raise HTTPException(status_code=400, detail="Weight must be finite.")
     session = _load_session(request.session_id)
     if session is None:
         raise HTTPException(status_code=404, detail="Session not found. Call /init_model first.")
@@ -407,6 +501,9 @@ def set_weight(request: SetWeightRequest):
     if request.to_index < 0 or request.to_index >= layer.weights.shape[1]:
         raise HTTPException(status_code=400, detail="Invalid to_index")
     layer.weights[request.from_index][request.to_index] = request.new_value
+    # Hand-edited weights are useful for learning, but cannot earn leaderboard scores.
+    session["leaderboard_eligible"] = False
+    session["leaderboard_result"] = None
 
     network.forward(X_train)
 
@@ -487,34 +584,58 @@ def get_leaderboard(dataset: str):
 
 @app.post("/leaderboard/submit", response_model=LeaderboardSubmitResponse)
 def submit_leaderboard(request: LeaderboardSubmitRequest):
-    if request.dataset not in LEADERBOARD_CONFIG:
-        raise HTTPException(status_code=400, detail=f"Unknown dataset: {request.dataset}")
+    # Another Lambda instance may have trained or edited this model.
+    session = _load_session(request.session_id, refresh=True)
+    if session is None:
+        raise HTTPException(status_code=404, detail="Session not found. Initialize and train a model first.")
+    dataset = session["dataset"]
+    official = session.get("leaderboard_result")
+    if not session.get("leaderboard_eligible", False) or not official:
+        raise HTTPException(status_code=400, detail="No verified qualifying score. Train a fresh model to the leaderboard target without editing its weights.")
 
     username = request.username.strip()
     if not username or len(username) > 32 or not re.fullmatch(r"[a-zA-Z0-9_-]+", username):
         raise HTTPException(status_code=400, detail="Username must be 1–32 characters: letters, digits, _ or -")
 
-    # Retry on contention so concurrent submissions can't silently drop entries
-    for _ in range(LEADERBOARD_WRITE_RETRIES):
-        raw_entries, prev_updated_at = _leaderboard_read(request.dataset)
+    normalized_name = username.casefold()
+    owner = hashlib.sha256(request.session_id.encode()).hexdigest()
+    # Retry the board and ownership checks together after a conflicting transaction.
+    for attempt in range(LEADERBOARD_WRITE_RETRIES):
+        raw_entries, prev_updated_at = _leaderboard_read(dataset)
 
-        insert_idx = _qualifies_for_top10(request.dataset, request.score, raw_entries)
+        name_claim = _claim_read(_claim_key(dataset, "name", normalized_name))
+        session_claim = _claim_read(_claim_key(dataset, "session", owner))
+        existing = next((entry for entry in raw_entries if entry["username"].strip().casefold() == normalized_name), None)
+        if (name_claim and name_claim.get("owner") != owner) or (existing is not None and not name_claim):
+            raise HTTPException(status_code=409, detail="Name already taken. Choose a new name for this training session.")
+        if session_claim and session_claim.get("username") != normalized_name:
+            raise HTTPException(status_code=409, detail="This training session already submitted under a different name. Keep that name or start a new model.")
+        legacy_names = tuple(entry["username"].strip().casefold() for entry in raw_entries if not entry.get("session_owned"))
+        if existing is not None:
+            if not _is_better(dataset, official["score"], float(existing["score"])):
+                entries = [LeaderboardEntry(rank=i + 1, **e) for i, e in enumerate(raw_entries)]
+                return LeaderboardSubmitResponse(accepted=False, rank=None, entries=entries)
+            raw_entries = [entry for entry in raw_entries if entry is not existing]
+
+        insert_idx = _qualifies_for_top10(dataset, official["score"], raw_entries)
         if insert_idx is None:
             entries = [LeaderboardEntry(rank=i + 1, **e) for i, e in enumerate(raw_entries)]
             return LeaderboardSubmitResponse(accepted=False, rank=None, entries=entries)
 
         new_entry = {
             "username": username,
-            "score": Decimal(str(request.score)),
-            "epoch": request.epoch,
+            "score": Decimal(str(official["score"])),
+            "epoch": official["epoch"],
             "submitted_at": int(time.time()),
+            "session_owned": True,
         }
         raw_entries.insert(insert_idx, new_entry)
         raw_entries = raw_entries[:MAX_LEADERBOARD_ENTRIES]
 
-        if _leaderboard_write(request.dataset, raw_entries, prev_updated_at):
+        if _leaderboard_write(dataset, raw_entries, prev_updated_at, username=normalized_name, owner=owner, legacy_names=legacy_names):
             entries = [LeaderboardEntry(rank=i + 1, **e) for i, e in enumerate(raw_entries)]
             return LeaderboardSubmitResponse(accepted=True, rank=insert_idx + 1, entries=entries)
+        time.sleep(0.01 * (attempt + 1))
 
     raise HTTPException(status_code=503, detail="Leaderboard is busy, please retry.")
 

@@ -914,6 +914,7 @@ function TokenSampler() {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- init() flips status to "loading" synchronously by design
     init();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- one-time model load; restart() re-invokes init for manual retries
   }, []);
 
   async function pick(token: string) {

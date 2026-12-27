@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from "react";
+import { getSampleOutput } from "@/components/network/lib/networkUtils";
 import { NetworkState } from "@/components/network/static/types";
 
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
@@ -36,9 +37,9 @@ const IrisFlower = ({
   const trained = outputActivations.length > 0;
   const predIdx = trained
     ? outputActivations.indexOf(Math.max(...outputActivations))
-    : labelIdx >= 0 ? labelIdx : 0;
+    : -1;
   const predClass = IRIS_CLASSES[predIdx] as IrisClass | undefined;
-  const predConf = trained ? (outputActivations[predIdx] ?? 0) : 0.33;
+  const predConf = trained ? (outputActivations[predIdx] ?? 0) : 0;
   const predColor = predClass ? IRIS_PETAL[predClass] : "#d1d5db";
   const predBadge = predClass ? IRIS_BADGE[predClass] : "#6b7280";
 
@@ -124,7 +125,7 @@ const IrisFlower = ({
       </div>
 
       <div className="flex items-center gap-1.5">
-        {predClass && (
+        {trained && predClass && (
           <span
             className="px-2 py-0.5 rounded-full text-white text-[10px] font-semibold"
             style={{ backgroundColor: predBadge }}
@@ -132,6 +133,7 @@ const IrisFlower = ({
             {predClass} {(predConf * 100).toFixed(0)}%
           </span>
         )}
+        {!trained && actualClass && <span className="text-[10px] text-gray-500">Actual: {actualClass}</span>}
         {trained && isCorrect ? (
           <span className="text-green-600 font-bold text-[11px]">✓</span>
         ) : (
@@ -283,7 +285,7 @@ const XorGate = ({
           fill={gateStroke}
           fontWeight="bold"
         >
-          {predicted}
+          {hasPred ? predicted : "—"}
         </text>
       </svg>
 
@@ -297,7 +299,7 @@ const XorGate = ({
               : "bg-red-100 text-red-700"
           }`}
         >
-          {predicted} · {(confidence * 100).toFixed(0)}%
+          {hasPred ? `${predicted} · ${(confidence * 100).toFixed(0)}%` : `Actual: ${actual}`}
         </span>
         {trained &&
           (isCorrect ? (
@@ -344,10 +346,8 @@ const AutoMpgCar = ({
   const trained = outputActivations.length > 0;
   const rawPred = trained ? outputActivations[0] : null;
   const predMpg =
-    rawPred != null && yMean != null && yStd != null
+    rawPred != null && yMean != null && yStd != null && Number.isFinite(rawPred * yStd + yMean)
       ? rawPred * yStd + yMean
-      : rawPred != null
-      ? rawPred
       : null;
 
   const displayMpg = predMpg ?? actualMpg;
@@ -452,7 +452,7 @@ const AutoMpgCar = ({
         {/* MPG panel */}
         <div className="flex flex-col gap-0.5 text-xs min-w-[72px]">
           <div className="text-[9px] text-gray-400 uppercase tracking-wide font-medium">
-            Pred. MPG
+            {predMpg == null ? "Actual MPG" : "Pred. MPG"}
           </div>
           <div
             className="px-1.5 py-0.5 rounded font-bold text-white text-sm leading-tight"
@@ -460,9 +460,9 @@ const AutoMpgCar = ({
           >
             {displayMpg.toFixed(1)}
           </div>
-          <div className="text-[9px] text-gray-500 mt-0.5">
+          {predMpg != null && <div className="text-[9px] text-gray-500 mt-0.5">
             Actual: {actualMpg?.toFixed(1)}
-          </div>
+          </div>}
           {delta != null && (
             <div
               className={`text-[9px] font-semibold ${
@@ -519,12 +519,7 @@ export const SampleVisual: React.FC<SampleVisualProps> = ({
 }) => {
   if (!original || original.length === 0) return null;
 
-  // Mirrors the output-node activation extraction used in network.tsx renderResults
-  const outputLayerIdx = network ? network.layers.length - 2 : -1;
-  const outputActivations: number[] =
-    outputLayerIdx >= 0
-      ? (network!.layers[outputLayerIdx]?.A?.[sampleIndex] ?? [])
-      : [];
+  const outputActivations = getSampleOutput(network, dataset, sampleIndex) ?? [];
 
   return (
     <div>

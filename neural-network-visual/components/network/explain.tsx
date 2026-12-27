@@ -880,7 +880,8 @@ const Explain = () => {
                                 return;
                             }
                             const result = await submitLeaderboardScore(lbUsername.trim());
-                            if (result?.accepted && result.rank !== null) setLbSubmitted({ rank: result.rank });
+                            if (result?.error) setLbSubmitError(result.error);
+                            else if (result?.accepted && result.rank !== null) setLbSubmitted({ rank: result.rank });
                             else if (result && !result.accepted) setLbSubmitError("Score didn't make top 10.");
                         };
 
@@ -946,7 +947,8 @@ const Explain = () => {
                                                         {leaderboardSubmitting ? "…" : "Submit"}
                                                     </button>
                                                 </div>
-                                                {lbSubmitError && <p className="text-[10px] text-red-500">{lbSubmitError}</p>}
+                                                <p className="text-[10px] text-gray-500">One name per training session. Starting a new model requires a new name.</p>
+                                                {lbSubmitError && <p role="alert" className="text-[10px] text-red-500">{lbSubmitError}</p>}
                                             </div>
                                         ) : (
                                             <p className="text-[10px] text-gray-400">Your score: <span className="font-mono font-medium text-gray-600">{formatScore(score)}</span> — didn&apos;t make top 10</p>

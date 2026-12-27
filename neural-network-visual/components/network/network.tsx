@@ -1,6 +1,7 @@
 import React from "react";
 import { NetworkState, HoveredConnection, HoveredNode } from "@/components/network/static/types";
 import { DATASET_INPUT_FEATURES, DATASET_INPUT_FEATURES_SHORT } from "@/components/network/static/constants";
+import { getSampleOutput } from "@/components/network/lib/networkUtils";
 import { renderResults, renderInputValues } from "@/components/network/results";
 
 interface FlashConnection {
@@ -248,10 +249,11 @@ const NodeCircles: React.FC<{
   yMean?: number | null;
   yStd?: number | null;
   drawnDigitPresent?: boolean;
-}> = ({ network, SVGWIDTH, SVGHEIGHT, dataset, sampleIndex, original, onNodeClick, stepLayerHighlight, yMean, yStd }) => {
+}> = ({ network, SVGWIDTH, SVGHEIGHT, dataset, sampleIndex, original, onNodeClick, stepLayerHighlight, yMean, yStd, drawnDigitPresent = false }) => {
   const { layerSpacing, SHIFT } = computeLayout(SVGWIDTH, network.layers.length);
   const fontSize = fontSizeForWidth(SVGWIDTH);
   const features = featureList(dataset, SVGWIDTH);
+  const sampleOutput = getSampleOutput(network, dataset, sampleIndex ?? 0);
   const isMnistDataset = dataset === "mnist";
   const nodeRadius = isMnistDataset ? 5 + SVGWIDTH / 180 : 10 + SVGWIDTH / 100;
   const INPUTLABELOFFSET = SVGWIDTH / 10 + 10;
@@ -278,7 +280,7 @@ const NodeCircles: React.FC<{
               ? inputSample?.[ni]
               : network.layers[li - 1]?.A?.[sampleIndex ?? 0]?.[ni]) ?? 0;
 
-          const clamped = Math.min(1, Math.abs(activationValue));
+          const clamped = Number.isFinite(activationValue) ? Math.min(1, Math.abs(activationValue)) : 0;
           const { fill, stroke } = nodeColors(isInput, isOutput, clamped);
           const r = nodeRadius + clamped * 3;
 
@@ -306,17 +308,18 @@ const NodeCircles: React.FC<{
                     : features[ni]}
                 </text>
               )}
-              {isInput && dataset !== "xor" && original && activationValue && original.length > 0 &&
+              {isInput && dataset !== "xor" && original && Number.isFinite(inputSample?.[ni]) && Number.isFinite(original[ni]) &&
                 renderInputValues(cx, cy, original, ni, activationValue, fontSize, INPUTLABELOFFSET, SVGWIDTH, SVGHEIGHT)
               }
-              {isOutput && dataset && (() => {
+              {isOutput && dataset && sampleOutput && (() => {
                 let isPredicted: boolean | undefined;
                 if (dataset === "iris" || dataset === "mnist") {
-                  const outputActivations = network.layers[li - 1]?.A?.[sampleIndex ?? 0] ?? [];
+                  const outputActivations = sampleOutput;
                   const predIdx = outputActivations.reduce((best, v, i) => v > outputActivations[best] ? i : best, 0);
                   isPredicted = ni === predIdx;
                 }
-                return renderResults({ SVGWIDTH, SVGHEIGHT, cx, cy, dataset, ni, activationValue, original, fontSize, yMean, yStd, isPredicted });
+                const hasDrawnInput = dataset === "mnist" && inputSample?.length === 784 && original && inputSample.some((value, i) => value !== original[i]);
+                return renderResults({ SVGWIDTH, SVGHEIGHT, cx, cy, dataset, ni, activationValue: sampleOutput[ni], original, fontSize, yMean, yStd, isPredicted, drawnDigitPresent: drawnDigitPresent || Boolean(hasDrawnInput) });
               })()}
             </g>
           );

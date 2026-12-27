@@ -262,6 +262,7 @@ const StepConfigure = ({
             <div key={index} className="grid grid-cols-[80px_1fr_1fr] items-center gap-3">
               <Input
                 type="number"
+                aria-label={`Layer ${index + 1} nodes`}
                 value={nodes}
                 onChange={(e) => onUpdateLayer(index, Math.max(1, Math.min(dataset === "mnist" ? 128 : 6, Number(e.target.value))))}
                 min={1}
@@ -270,7 +271,7 @@ const StepConfigure = ({
               />
               <span className="text-sm text-gray-600 font-medium">Layer {index + 1}</span>
               <Select value={activations[index]} onValueChange={(v) => onUpdateActivation(index, v)}>
-                <SelectTrigger>
+                <SelectTrigger aria-label={`Layer ${index + 1} activation`}>
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -473,7 +474,6 @@ const Config = () => {
     setLearningRate,
     setTrainingEpochs,
     initModel,
-    clearSessionAndReset,
     runTrainingCycle,
     addHiddenLayer,
     removeHiddenLayer,
@@ -495,7 +495,7 @@ const Config = () => {
 
   // Keep frontend network preview in sync with config
   useEffect(() => {
-    initModelFrontend();
+    if (!useStore.getState().network) initModelFrontend();
   }, [initModelFrontend]);
 
   const handleInitialize = async () => {
@@ -504,7 +504,7 @@ const Config = () => {
   };
 
   const handleChangeModel = () => {
-    clearSessionAndReset();
+    initModelFrontend();
     setWizardStep(1);
   };
 
@@ -517,8 +517,8 @@ const Config = () => {
 
       {/* Floating training widget — portalled to body, always fixed top-right once a session exists */}
       {sessionId && typeof document !== "undefined" && (!tourActive || tourStep === 4) && createPortal(
-        <div data-tour="training-widget" style={{ position: "fixed", top: 56, right: 16, zIndex: 9999 }}
-          className="bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden w-[320px]"
+        <div data-tour="training-widget" style={{ position: "fixed", right: 16, zIndex: 9999 }}
+          className="top-[88px] sm:top-[72px] bg-white border border-gray-200 rounded-xl shadow-lg overflow-hidden w-[320px]"
         >
           {/* Row 1: epochs · loss · metric · Train · Leaderboard */}
           <div className="flex items-stretch divide-x divide-gray-100">
