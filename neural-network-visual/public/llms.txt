@@ -6,15 +6,17 @@ A free interactive visualizer for neural networks and transformer attention. Bui
 
 - [Neural Network Visualizer](https://www.nn-visual.com/): Configure a neural network architecture, train it on real datasets (Iris, Auto MPG), and watch forward propagation and backpropagation step by step. Includes a full written explanation of how neural networks learn.
 
-- [Transformer Visualization](https://www.nn-visual.com/transformers): Interactive exploration of self-attention using real BERT weights. Eight hand-curated sentences illustrate specific linguistic phenomena. Users can also enter their own sentence and run live BERT inference.
+- [How Attention Works](https://www.nn-visual.com/attention): Interactive walkthrough of self-attention using real BERT weights: tokens, embeddings, queries, keys and values, multi-head attention, and encoder vs. decoder masking. Eight hand-curated sentences illustrate specific linguistic phenomena.
 
-## Transformer page features
+- [Transformer Architecture Visualizer](https://www.nn-visual.com/transformers): Follow tokens through a transformer step by step: embeddings, multi-head attention, feed-forward blocks and GPT-2's output predictions.
 
-- **Attention heatmap**: Token-to-token attention weights from BERT layer 6, averaged across all 12 heads. Rows are querying tokens; columns are keys.
-- **Multi-head attention grid**: Four individual heads shown side by side (heads 1, 4, 8, 12), each with a hand-written analysis of what relationship it has learned to track.
+- [About](https://www.nn-visual.com/about): Why the site exists and who made it.
+
+## Attention page features
+
+- **Multi-head attention grid**: Four individual heads shown side by side (heads 1, 4, 8, 12 of BERT layer 6), each with a hand-written analysis of the relationship it tracks.
 - **Query / Key breakdown**: For each token, the raw 64-dimensional Q and K projection vectors are shown as color-coded strips, along with pre-softmax dot-product scores and final softmax attention weights.
-- **Live inference**: Users can submit any sentence; the backend runs BERT and returns attention weights, Q/K vectors, and pre-softmax scores in real time.
-- **Encoder vs. decoder section**: Explains bidirectional (BERT) vs. causal (GPT/Claude) attention with an interactive causal mask diagram.
+- **Encoder vs. decoder section**: Explains bidirectional (BERT) vs. causal (GPT/Claude) attention.
 
 ## Curated linguistic examples
 
@@ -38,9 +40,9 @@ A free interactive visualizer for neural networks and transformer attention. Bui
 
 ## Technical details
 
-- Frontend: Next.js 15, React, Tailwind CSS, TypeScript
+- Frontend: Next.js, React, Tailwind CSS, TypeScript
 - Attention weights extracted from bert-base-uncased (layer 6, heads [0, 3, 7, 11])
-- Backend: FastAPI on AWS Lambda (shared with neural network visualizer), returns attention weights + Q/K/raw-score tensors
+- Backend: FastAPI on AWS Lambda, used to train the neural networks
 
 ## About
 

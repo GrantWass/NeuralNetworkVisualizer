@@ -1,5 +1,5 @@
 "use client";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, type ReactNode } from "react";
 import type { TransformerExample } from "./types";
 import { useAttentionManifest, useAttentionExample, ExamplesError, ExamplesLoading } from "./useAttentionExamples";
 import Link from "next/link";
@@ -184,28 +184,14 @@ function SectionProjections() {
 
 function Section2({
   exampleLabels,
-  tokens,
-  attentionMatrix,
-  rawScoresMatrix,
-  multiHeadAttention,
-  multiHeadRawScores,
-  queryVectors,
-  keyVectors,
-  headIndices,
   selectedIdx,
   onSelectChange,
+  children,
 }: {
   exampleLabels: { id: string; label: string }[];
-  tokens: string[];
-  attentionMatrix: number[][];
-  rawScoresMatrix?: number[][];
-  multiHeadAttention?: number[][][];
-  multiHeadRawScores?: number[][][];
-  queryVectors?: number[][][];
-  keyVectors?: number[][][];
-  headIndices?: number[];
   selectedIdx: number;
   onSelectChange: (idx: number) => void;
+  children: ReactNode;
 }) {
   return (
     <section className="space-y-4">
@@ -283,17 +269,7 @@ function Section2({
         weights. Use the head selector to see how different heads specialize in different
         relationships.
       </p>
-      <QKVBreakdown
-        key={selectedIdx}
-        tokens={tokens}
-        attentionMatrix={attentionMatrix}
-        rawScoresMatrix={rawScoresMatrix}
-        multiHeadAttention={multiHeadAttention}
-        multiHeadRawScores={multiHeadRawScores}
-        queryVectors={queryVectors}
-        keyVectors={keyVectors}
-        headIndices={headIndices}
-      />
+      {children}
     </section>
   );
 }
@@ -551,8 +527,7 @@ function detectHeadPattern(rawMatrix: number[][], rawTokens: string[]): HeadPatt
 
 // ─── Section 3 + 4 ────────────────────────────────────────────────────────────
 
-function SectionMultiHead({ example }: { example: TransformerExample }) {
-  const activeExample = example;
+function SectionMultiHead({ example, placeholder }: { example: TransformerExample | null; placeholder: ReactNode }) {
 
   return (
     <>
@@ -570,13 +545,13 @@ function SectionMultiHead({ example }: { example: TransformerExample }) {
           labeled by the pattern it forms.
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {activeExample.multiHeadAttention.map((headMatrix, hi) => {
-            const headNumber = activeExample.headIndices
-              ? (activeExample.headIndices![hi] ?? hi) + 1
+        {!example ? placeholder : <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+          {example.multiHeadAttention.map((headMatrix, hi) => {
+            const headNumber = example.headIndices
+              ? (example.headIndices![hi] ?? hi) + 1
               : hi + 1;
             const curated = HEAD_ANALYSIS[example.id]?.[hi];
-            const { label, description } = curated || detectHeadPattern(headMatrix, activeExample.tokens);
+            const { label, description } = curated || detectHeadPattern(headMatrix, example.tokens);
             return (
               <div key={hi}>
                 <div>
@@ -589,14 +564,14 @@ function SectionMultiHead({ example }: { example: TransformerExample }) {
                   )}
                 </div>
                 <HeatmapSVG
-                  tokens={activeExample.tokens}
+                  tokens={example.tokens}
                   matrix={headMatrix}
                   cellSize={26}
                 />
               </div>
             );
           })}
-        </div>
+        </div>}
       </section>
     </>
   );
@@ -1096,6 +1071,29 @@ function FurtherReading() {
   );
 }
 
+function ExampleBreakdown({ example: ex }: { example: TransformerExample }) {
+  const keepIndices = ex.tokens
+    .map((t, i) => (!/^\[.*\]$/.test(t) ? i : -1))
+    .filter((i) => i >= 0);
+  // Strip [CLS]/[SEP] from 2-D matrices
+  const strip2 = (m: number[][]) => keepIndices.map((i) => keepIndices.map((j) => m[i][j]));
+  // Strip [CLS]/[SEP] from per-head vector arrays: [heads × seq × dim] → [heads × stripped_seq × dim]
+  const stripVecs = (v: number[][][]) => v.map((head) => keepIndices.map((i) => head[i]));
+
+  return (
+    <QKVBreakdown
+      tokens={keepIndices.map((i) => ex.tokens[i])}
+      attentionMatrix={strip2(ex.attentionMatrix)}
+      rawScoresMatrix={ex.rawScoresMatrix ? strip2(ex.rawScoresMatrix) : undefined}
+      multiHeadAttention={ex.multiHeadAttention ? ex.multiHeadAttention.map(strip2) : undefined}
+      multiHeadRawScores={ex.multiHeadRawScores ? ex.multiHeadRawScores.map(strip2) : undefined}
+      queryVectors={ex.queryVectors ? stripVecs(ex.queryVectors) : undefined}
+      keyVectors={ex.keyVectors ? stripVecs(ex.keyVectors) : undefined}
+      headIndices={ex.headIndices}
+    />
+  );
+}
+
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
 export default function TransformerVizClient() {
@@ -1109,45 +1107,15 @@ export default function TransformerVizClient() {
   // const [inferenceStatus, setInferenceStatus] = useState<"idle" | "loading" | "error">("idle");
   // async function handleCompute() { ... }
 
-  if (!manifest || !example) {
-    return (
-      <div className="p-4 max-w-6xl mx-auto space-y-12">
-        <header className="space-y-4 py-6 border-b border-border">
-          <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-indigo-600 dark:text-indigo-400 uppercase tracking-widest">
-            <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500" />
-            Interactive Visualization
-          </span>
-          <h1 className="text-3xl font-bold tracking-tight">How Attention Works</h1>
-        </header>
-        {manifestError ? (
-          <ExamplesError message={manifestError} onRetry={retryManifest} />
-        ) : exampleError ? (
-          <ExamplesError message={exampleError} onRetry={retryExample} />
-        ) : (
-          <ExamplesLoading />
-        )}
-      </div>
-    );
-  }
-
-  const rawTokens = example.tokens;
-  const keepIndices = rawTokens
-    .map((t, i) => (!/^\[.*\]$/.test(t) ? i : -1))
-    .filter((i) => i >= 0);
-  const tokens = keepIndices.map((i) => rawTokens[i]);
-  const ex = example;
-
-  // Strip [CLS]/[SEP] from 2-D matrices
-  const strip2 = (m: number[][]) => keepIndices.map((i) => keepIndices.map((j) => m[i][j]));
-  // Strip [CLS]/[SEP] from per-head vector arrays: [heads × seq × dim] → [heads × stripped_seq × dim]
-  const stripVecs = (v: number[][][]) => v.map((head) => keepIndices.map((i) => head[i]));
-
-  const attentionMatrix     = strip2(ex.attentionMatrix);
-  const rawScoresMatrix     = ex.rawScoresMatrix     ? strip2(ex.rawScoresMatrix)     : undefined;
-  const multiHeadAttention  = ex.multiHeadAttention  ? ex.multiHeadAttention.map((h) => strip2(h)) : undefined;
-  const multiHeadRawScores  = ex.multiHeadRawScores  ? ex.multiHeadRawScores.map((h) => strip2(h)) : undefined;
-  const queryVectors        = ex.queryVectors        ? stripVecs(ex.queryVectors)        : undefined;
-  const keyVectors          = ex.keyVectors          ? stripVecs(ex.keyVectors)          : undefined;
+  // The text renders right away (search engines and AI crawlers read only that);
+  // the diagrams wait for their example data.
+  const placeholder = manifestError ? (
+    <ExamplesError message={manifestError} onRetry={retryManifest} />
+  ) : exampleError ? (
+    <ExamplesError message={exampleError} onRetry={retryExample} />
+  ) : (
+    <ExamplesLoading />
+  );
 
   return (
     <div className="p-4 max-w-6xl mx-auto space-y-12">
@@ -1173,20 +1141,10 @@ export default function TransformerVizClient() {
 
       <SectionProjections />
 
-      <Section2
-        exampleLabels={manifest}
-        tokens={tokens}
-        attentionMatrix={attentionMatrix}
-        rawScoresMatrix={rawScoresMatrix}
-        multiHeadAttention={multiHeadAttention}
-        multiHeadRawScores={multiHeadRawScores}
-        queryVectors={queryVectors}
-        keyVectors={keyVectors}
-        headIndices={ex.headIndices}
-        selectedIdx={selectedIdx}
-        onSelectChange={setSelectedIdx}
-      />
-      <SectionMultiHead example={example} />
+      <Section2 exampleLabels={manifest ?? []} selectedIdx={selectedIdx} onSelectChange={setSelectedIdx}>
+        {example ? <ExampleBreakdown key={selectedIdx} example={example} /> : placeholder}
+      </Section2>
+      <SectionMultiHead example={example} placeholder={placeholder} />
       <Section5and6 />
       <Section7 />
       <FurtherReading />

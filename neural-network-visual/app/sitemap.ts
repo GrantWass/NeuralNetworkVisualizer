@@ -10,7 +10,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: 'https://www.nn-visual.com/attention',
-      lastModified: new Date('2026-05-20'),
+      lastModified: new Date('2026-12-27'),
       changeFrequency: 'weekly',
       priority: 0.8,
     },
