@@ -1,7 +1,8 @@
 "use client";
-import { useState, useRef, useEffect, type ReactNode } from "react";
+import { useState, useRef, type ReactNode } from "react";
 import type { TransformerExample } from "./types";
 import { useAttentionManifest, useAttentionExample, ExamplesError, ExamplesLoading } from "./useAttentionExamples";
+import { useOnFirstView } from "@/lib/useOnFirstView";
 import Link from "next/link";
 import ContactInfo from "../contact";
 import { HeatmapSVG } from "@/components/transformer/HeatmapSVG";
@@ -252,7 +253,7 @@ function Section2({
           value={String(selectedIdx)}
           onValueChange={(v) => onSelectChange(Number(v))}
         >
-          <SelectTrigger className="w-56 h-8 text-xs">
+          <SelectTrigger aria-label="Example sentence" className="w-56 h-8 text-xs">
             <SelectValue placeholder="Pick an example" />
           </SelectTrigger>
           <SelectContent>
@@ -884,12 +885,8 @@ function TokenSampler() {
     }
   };
 
-  // Kick off model load once on mount (declared after `init` so the
-  // reference exists when the effect is created)
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- init() flips status to "loading" synchronously by design
-    init();
-  }, []);
+  // Downloads ~40 MB, so only once someone scrolls here.
+  const boxRef = useOnFirstView<HTMLDivElement>(init);
 
   async function pick(token: string) {
     const next = [...selected, token];
@@ -899,7 +896,7 @@ function TokenSampler() {
   }
 
   return (
-    <div className="space-y-4 max-w-xl">
+    <div ref={boxRef} className="space-y-4 max-w-xl">
       {/* Sequence display */}
       <div className="flex flex-wrap items-center gap-1.5 p-3 rounded-lg border border-border bg-card font-mono text-sm min-h-[46px]">
         {promptTokens.map((t, i) => (
