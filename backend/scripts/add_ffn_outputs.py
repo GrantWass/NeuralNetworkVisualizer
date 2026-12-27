@@ -14,10 +14,13 @@ Usage:
     python3.13 add_ffn_outputs.py
 """
 
+from pathlib import Path
+
 import onnx
 from onnx import TensorProto, helper
 
-MODEL_IN  = "/Users/grantwasserman/Documents/GitHub/NeuralNetworkVisualizer/neural-network-visual/public/models/gpt2-viz-q8.onnx"
+ROOT = Path(__file__).resolve().parents[2]
+MODEL_IN  = str(ROOT / "neural-network-visual/public/models/gpt2-viz-q8.onnx")
 MODEL_OUT = MODEL_IN  # overwrite in-place (model is in git so it's recoverable)
 
 # Tensor names identified by tracing the graph (see inspect_onnx.py for derivation)

@@ -11,13 +11,15 @@ Usage:
 
 import json
 import os
+from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
 from transformers import GPT2Tokenizer
 
-MODEL_PATH  = "/Users/grantwasserman/Documents/GitHub/NeuralNetworkVisualizer/neural-network-visual/public/models/gpt2-viz-q8.onnx"
-OUT_DIR     = "/Users/grantwasserman/Documents/GitHub/NeuralNetworkVisualizer/neural-network-visual/public/data/gpt2-examples"
+ROOT = Path(__file__).resolve().parents[2]
+MODEL_PATH  = str(ROOT / "neural-network-visual/public/models/gpt2-viz-q8.onnx")
+OUT_DIR     = str(ROOT / "neural-network-visual/public/data/gpt2-examples")
 
 N_LAYERS  = 12
 N_HEADS   = 12
