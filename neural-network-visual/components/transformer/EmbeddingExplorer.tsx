@@ -1,7 +1,8 @@
 "use client";
-import { useState, useRef, useCallback, useEffect, useMemo } from "react";
+import { useState, useRef, useCallback, useMemo } from "react";
 import { Canvas } from "@react-three/fiber";
 import { OrbitControls, Html, Line } from "@react-three/drei";
+import { useOnFirstView } from "@/lib/useOnFirstView";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
@@ -189,12 +190,11 @@ export function EmbeddingExplorer() {
     runCompute(parseWords(inputValue));
   }, [inputValue, runCompute]);
 
-  // Compute the default example once on mount — runCompute drives async model
-  // loading and store updates, so an effect is required here.
-  useEffect(() => {
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- initial computation on mount
-    runCompute(parseWords(DEFAULT_WORDS));
-  }, [runCompute]);
+  // Compute the default example once the 3D plot scrolls into view: loading the
+  // model blocks the page for seconds, so visitors who never get here skip it.
+  const plotRef = useOnFirstView<HTMLDivElement>(() => {
+    if (!extractorRef.current) runCompute(parseWords(DEFAULT_WORDS));
+  });
 
   const buttonLabel =
     status === "loading-model"
@@ -218,7 +218,7 @@ export function EmbeddingExplorer() {
             words are far apart.
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            Enter words below to project their 768-dimensional embeddings into 3D.
+            Enter words below to project their 384-dimensional embeddings into 3D.
           </p>
           <div className="flex flex-col gap-2">
             <Input
@@ -259,7 +259,7 @@ export function EmbeddingExplorer() {
         </div>
 
         {/* Right: 3D canvas (3/4) */}
-        <div className="flex-1 min-w-0">
+        <div ref={plotRef} className="flex-1 min-w-0">
           <div
             className="rounded-lg border border-border bg-card overflow-hidden"
             style={{ height: 420 }}
