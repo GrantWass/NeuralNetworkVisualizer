@@ -511,9 +511,11 @@ export default function Walkthrough() {
   } = useStore();
   const tourInitRef = useRef(false);
 
-  // ── Mount: auto-open on first visit ───────────────────────────────────────
+  // ── Mount: auto-open on first visit (not phones) ───────────────────────────────────────
   useEffect(() => {
     if (/bot|crawl|spider|google|baidu|bing|yandex/i.test(navigator.userAgent)) return;
+    // On phones the tour covers the page, so it only opens from the Tour button.
+    if (window.matchMedia("(max-width: 639px)").matches) return;
     let seen = false;
     try { seen = !!localStorage.getItem("nn-viz-tour-v3"); } catch { /* ignore */ }
     if (!seen) {

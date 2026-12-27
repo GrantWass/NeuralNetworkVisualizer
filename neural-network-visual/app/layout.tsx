@@ -91,6 +91,33 @@ export default function RootLayout({
         <main className="px-4 pt-6">
           {children}
         </main>
+
+        <footer className="mt-12 border-t border-border px-4 py-6 pb-10">
+          <nav
+            aria-label="Explore visualizations"
+            className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 text-xs text-muted-foreground"
+          >
+            <Link href="/" className="underline-offset-4 hover:text-foreground hover:underline">
+              Neural Network Simulator
+            </Link>
+            <Link href="/attention" className="underline-offset-4 hover:text-foreground hover:underline">
+              Self-Attention Visualization
+            </Link>
+            <Link href="/transformers" className="underline-offset-4 hover:text-foreground hover:underline">
+              Transformer Architecture Visualization
+            </Link>
+            <Link href="/cnn" className="underline-offset-4 hover:text-foreground hover:underline">
+              CNN Visualization
+            </Link>
+            <Link href="/diagram" className="underline-offset-4 hover:text-foreground hover:underline">
+              Neural Network Diagram
+            </Link>
+            <Link href="/about" className="underline-offset-4 hover:text-foreground hover:underline">
+              About
+            </Link>
+          </nav>
+        </footer>
+
         <Toaster />
         <Analytics />
       </body>

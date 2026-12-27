@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 780" width="1200" height="780" role="img" aria-labelledby="tr-title tr-desc">
+  <title id="tr-title">Transformer Architecture Diagram</title>
+  <desc id="tr-desc">Annotated transformer architecture diagram: tokens become embeddings, pass through N transformer blocks containing multi-head self-attention, add and layer norm, feed-forward network and another add and layer norm with residual connections, then an output head produces next-token probabilities. Below, three cards compare encoder-only BERT, decoder-only GPT and encoder-decoder T5.</desc>
+  <style>
+    .tr-bg { fill: #f8fafc; }
+    .tr-card { fill: #ffffff; stroke: #e2e8f0; }
+    .tr-title { fill: #0f172a; font: 700 30px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-sub { fill: #475569; font: 400 15px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-box-title { fill: #0f172a; font: 700 14px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-small { fill: #64748b; font: 400 11px ui-monospace, Menlo, monospace; }
+    .tr-inner { fill: #1e1b4b; font: 700 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-inner2 { fill: #78350f; font: 700 12px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-note { fill: #475569; font: 400 13px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-cardtitle { fill: #0f172a; font: 700 16px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .tr-cardtext { fill: #475569; font: 400 12.5px ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif; }
+    .arrow { stroke: #94a3b8; stroke-width: 2; fill: none; marker-end: url(#arr); }
+  </style>
+  <defs>
+    <marker id="arr" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto"><path d="M0,0 L6,3 L0,6 Z" fill="#94a3b8"/></marker>
+  </defs>
+  <rect class="tr-bg" x="0" y="0" width="1200" height="780" rx="20"/>
+  <rect class="tr-card" x="24" y="24" width="1152" height="732" rx="18"/>
+  <text x="56" y="72" class="tr-title">Transformer Architecture Diagram</text>
+  <text x="56" y="96" class="tr-sub">How tokens flow through a transformer block to next-token predictions</text>
+
+  <!-- Input tokens -->
+  <rect x="56" y="160" width="126" height="240" rx="12" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+  <text x="119" y="187" text-anchor="middle" class="tr-box-title">Input tokens</text>
+  <rect x="68" y="197" width="102" height="28" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="119" y="216" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#3730a3">the</text><rect x="68" y="237" width="102" height="28" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="119" y="256" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#3730a3">cat</text><rect x="68" y="277" width="102" height="28" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="119" y="296" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#3730a3">sat</text><rect x="68" y="317" width="102" height="28" rx="6" fill="#eef2ff" stroke="#c7d2fe"/><text x="119" y="336" text-anchor="middle" font-size="13" font-family="ui-monospace, Menlo, monospace" font-weight="600" fill="#3730a3">on</text>
+  <line x1="182" y1="280" x2="222" y2="280" class="arrow"/>
+
+  <!-- Embeddings -->
+  <rect x="226" y="196" width="148" height="204" rx="12" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+  <text x="300" y="222" text-anchor="middle" class="tr-box-title">Embeddings</text>
+  <text x="300" y="239" text-anchor="middle" class="tr-small">token + position</text>
+  <text x="236" y="272" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#64748b">t1</text><rect x="248" y="258" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.15"/><rect x="258" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.51"/><rect x="268" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.88"/><rect x="278" y="258" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.42"/><rect x="288" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.79"/><rect x="298" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.33"/><rect x="308" y="258" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.70"/><rect x="318" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.24"/><rect x="328" y="258" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.60"/><rect x="338" y="258" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.15"/><text x="236" y="304" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#64748b">t2</text><rect x="248" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.79"/><rect x="258" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.33"/><rect x="268" y="290" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.70"/><rect x="278" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.24"/><rect x="288" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.60"/><rect x="298" y="290" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.15"/><rect x="308" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.51"/><rect x="318" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.88"/><rect x="328" y="290" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.42"/><rect x="338" y="290" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.79"/><text x="236" y="336" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#64748b">t3</text><rect x="248" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.60"/><rect x="258" y="322" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.15"/><rect x="268" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.51"/><rect x="278" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.88"/><rect x="288" y="322" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.42"/><rect x="298" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.79"/><rect x="308" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.33"/><rect x="318" y="322" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.70"/><rect x="328" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.24"/><rect x="338" y="322" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.60"/><text x="236" y="368" text-anchor="end" font-size="10" font-family="ui-monospace, Menlo, monospace" fill="#64748b">t4</text><rect x="248" y="354" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.42"/><rect x="258" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.79"/><rect x="268" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.33"/><rect x="278" y="354" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.70"/><rect x="288" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.24"/><rect x="298" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.60"/><rect x="308" y="354" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.15"/><rect x="318" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.51"/><rect x="328" y="354" width="7" height="16" rx="1.5" fill="#6366f1" fill-opacity="0.88"/><rect x="338" y="354" width="7" height="16" rx="1.5" fill="#a855f7" fill-opacity="0.42"/>
+  <line x1="374" y1="280" x2="396" y2="280" class="arrow"/>
+
+  <!-- Transformer stack -->
+  <rect x="398" y="136" width="392" height="306" rx="14" fill="#ffffff" stroke="#c7d2fe" stroke-width="2" stroke-dasharray="7 5"/>
+  <text x="594" y="164" text-anchor="middle" class="tr-box-title">Transformer block × N</text>
+  <rect x="470" y="182" width="220" height="44" rx="8" fill="#ede9fe" stroke="#8b5cf6" stroke-width="1.5"/>
+  <text x="580" y="209" text-anchor="middle" class="tr-inner">Multi-Head Self-Attention</text>
+  <line x1="580" y1="226" x2="580" y2="242" class="arrow"/>
+  <rect x="470" y="244" width="220" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="580" y="266" text-anchor="middle" class="tr-inner2">Add &amp; LayerNorm</text>
+  <line x1="580" y1="278" x2="580" y2="294" class="arrow"/>
+  <rect x="470" y="296" width="220" height="44" rx="8" fill="#dcfce7" stroke="#22c55e" stroke-width="1.5"/>
+  <text x="580" y="323" text-anchor="middle" class="tr-inner">Feed-Forward Network</text>
+  <line x1="580" y1="340" x2="580" y2="356" class="arrow"/>
+  <rect x="470" y="358" width="220" height="34" rx="8" fill="#fef3c7" stroke="#f59e0b" stroke-width="1.5"/>
+  <text x="580" y="380" text-anchor="middle" class="tr-inner2">Add &amp; LayerNorm</text>
+  <!-- residual bypasses -->
+  <path d="M446 280 L446 261 L470 261" fill="none" stroke="#6366f1" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <path d="M446 280 L446 375 L470 375" fill="none" stroke="#6366f1" stroke-width="1.6" stroke-dasharray="4 3"/>
+  <text x="430" y="332" transform="rotate(-90 430 332)" text-anchor="middle" class="tr-small">residual</text>
+  <line x1="790" y1="280" x2="830" y2="280" class="arrow"/>
+
+  <!-- Output head -->
+  <rect x="834" y="198" width="136" height="164" rx="12" fill="#dcfce7" stroke="#86efac" stroke-width="1.5"/>
+  <text x="902" y="242" text-anchor="middle" class="tr-box-title">Output head</text>
+  <text x="902" y="266" text-anchor="middle" class="tr-small">Linear</text>
+  <text x="902" y="286" text-anchor="middle" class="tr-small">↓</text>
+  <text x="902" y="308" text-anchor="middle" class="tr-small">Softmax</text>
+  <line x1="970" y1="280" x2="1010" y2="280" class="arrow"/>
+
+  <!-- Probabilities -->
+  <rect x="1014" y="160" width="130" height="240" rx="12" fill="#faf5ff" stroke="#e9d5ff" stroke-width="1.5"/>
+  <text x="1079" y="187" text-anchor="middle" class="tr-box-title">Next token</text>
+  <text x="1079" y="203" text-anchor="middle" class="tr-small">P(token | context)</text>
+  <text x="1054" y="244" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, monospace" fill="#334155">on</text><rect x="1060" y="228" width="68" height="16" rx="3" fill="#e2e8f0"/><rect x="1060" y="228" width="68.0" height="16" rx="3" fill="#7c3aed" fill-opacity="0.78"/><text x="1054" y="284" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, monospace" fill="#334155">down</text><rect x="1060" y="268" width="68" height="16" rx="3" fill="#e2e8f0"/><rect x="1060" y="268" width="12.1" height="16" rx="3" fill="#7c3aed" fill-opacity="0.78"/><text x="1054" y="324" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, monospace" fill="#334155">there</text><rect x="1060" y="308" width="68" height="16" rx="3" fill="#e2e8f0"/><rect x="1060" y="308" width="7.7" height="16" rx="3" fill="#7c3aed" fill-opacity="0.78"/><text x="1054" y="364" text-anchor="end" font-size="11" font-family="ui-monospace, Menlo, monospace" fill="#334155">in</text><rect x="1060" y="348" width="68" height="16" rx="3" fill="#e2e8f0"/><rect x="1060" y="348" width="5.5" height="16" rx="3" fill="#7c3aed" fill-opacity="0.78"/>
+
+  <!-- comparison cards -->
+  <g transform="translate(40, 486)">
+    <rect x="0" y="0" width="360" height="184" rx="12" fill="#eef2ff" stroke="#c7d2fe" stroke-width="1.5"/>
+    <text x="20" y="32" class="tr-cardtitle">Encoder-only · BERT</text>
+    <text x="20" y="62" class="tr-cardtext">• Bidirectional self-attention</text>
+    <text x="20" y="86" class="tr-cardtext">• Masked-token prediction</text>
+    <text x="20" y="110" class="tr-cardtext">• Understanding, embeddings, classification</text>
+    <text x="20" y="150" class="tr-small">sees tokens on both sides</text>
+  </g>
+  <g transform="translate(420, 486)">
+    <rect x="0" y="0" width="360" height="184" rx="12" fill="#f5f3ff" stroke="#ddd6fe" stroke-width="1.5"/>
+    <text x="20" y="32" class="tr-cardtitle">Decoder-only · GPT</text>
+    <text x="20" y="62" class="tr-cardtext">• Causal (masked) self-attention</text>
+    <text x="20" y="86" class="tr-cardtext">• Next-token prediction</text>
+    <text x="20" y="110" class="tr-cardtext">• GPT-2, Claude, Llama — generation</text>
+    <text x="20" y="150" class="tr-small">each token sees only earlier tokens</text>
+  </g>
+  <g transform="translate(800, 486)">
+    <rect x="0" y="0" width="360" height="184" rx="12" fill="#ecfdf5" stroke="#a7f3d0" stroke-width="1.5"/>
+    <text x="20" y="32" class="tr-cardtitle">Encoder–decoder · T5</text>
+    <text x="20" y="62" class="tr-cardtext">• Encoder + cross-attention decoder</text>
+    <text x="20" y="86" class="tr-cardtext">• Sequence-to-sequence pretraining</text>
+    <text x="20" y="110" class="tr-cardtext">• Translation, summarization</text>
+    <text x="20" y="150" class="tr-small">decoder reads encoder output</text>
+  </g>
+  <text x="56" y="716" class="tr-note">Every block keeps a residual connection and layer normalization around attention and the feed-forward network.</text>
+</svg>

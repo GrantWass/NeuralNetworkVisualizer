@@ -68,8 +68,6 @@ This happens through four major steps:
 3. Backpropagation
 4. Gradient descent
 
-Together, these steps form the foundation of modern deep learning.
-
 ### Forward propagation and loss
 
 During forward propagation, information flows through the network from input to output. Suppose we are training a network to recognize handwritten digits. The input image is converted into numerical values and fed into the input layer. Each neuron processes information from the previous layer using weighted sums, biases, and activation functions.
@@ -108,8 +106,6 @@ Modern neural networks may contain millions or billions of learnable parameters,
 
 ## Reading the visualization
 
-The visualization on this page is designed to make these abstract concepts more concrete. As data flows through the network, you can observe how information transforms layer by layer.
-
 ### Nodes and connections
 
 Each circle represents a neuron. Neuron brightness, color, or size often corresponds to activation strength. Highly active neurons indicate features currently being emphasized by the network, while inactive neurons contribute little to the current prediction.
@@ -127,29 +123,15 @@ During training, you may observe:
 - Predictions becoming more confident
 - Loss decreasing over time
 
-The visualization transforms neural network learning from abstract mathematics into an observable process. Rather than viewing training as a black box, you can watch the system gradually structure itself through experience.
-
 ## What's next
 
-Neural networks are the foundation of modern AI, but they are only the beginning.
+- [CNN visualization](/cnn): how networks read images
+- [Transformer visualization](/transformers): how language models work
+- [Neural network diagram](/diagram): a labeled picture to download
 
-Once you understand the concepts on this page, you can explore deeper topics such as:
-
-- Convolutional neural networks (CNNs)
-- Transformers and attention
-- Recurrent neural networks (RNNs)
-- Reinforcement learning
-- Embeddings and representation learning
-- Optimization theory
-- Generative models
-
-Some excellent resources for continuing your learning journey include:
+Good resources elsewhere:
 
 - [3Blue1Brown — Neural Networks Series](https://www.3blue1brown.com/topics/neural-networks)
 - [Neural Networks and Deep Learning by Michael Nielsen](http://neuralnetworksanddeeplearning.com)
 - [PyTorch Tutorials](https://pytorch.org/tutorials/)
 - [TensorFlow Playground](https://playground.tensorflow.org/)
-
-The best way to truly understand neural networks is to experiment with them directly. Watch the visualization, change parameters, train small models, and observe what changes.
-
-Neural networks become far less mysterious once you can see learning happening in real time.

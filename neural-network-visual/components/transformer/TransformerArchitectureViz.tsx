@@ -925,6 +925,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
             </span>
             <input
               type="range" min={0.1} max={2.0} step={0.05}
+              aria-label="Temperature"
               value={temperature}
               onChange={e => setTemperature(Number(e.target.value))}
               style={{ flex: 1, height: 4, accentColor: "rgb(251,146,60)", cursor: "pointer" }}
@@ -939,6 +940,7 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
             </span>
             <input
               type="range" min={1} max={MAX_K} step={1}
+              aria-label="Top-k candidate tokens"
               value={topK}
               onChange={e => setTopK(Number(e.target.value))}
               style={{ flex: 1, height: 4, accentColor: "rgb(34,197,94)", cursor: "pointer" }}
@@ -1310,7 +1312,9 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
                       />
                     )}
                     <button
+                      type="button"
                       onClick={() => setActiveBlock(b)}
+                      aria-label={`Show details for transformer block ${b + 1}`}
                       className="bg-card w-full h-full"
                       style={{ display: "block", padding: 0, flexShrink: 0, background: "hsl(var(--card))" }}
                     >
@@ -1338,11 +1342,13 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
       <div className="border-t border-border px-4 py-2.5 flex flex-wrap items-center gap-4">
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground font-medium">Block</span>
-          <div className="flex gap-0.5 flex-wrap" role="group">
+          <div className="flex gap-0.5 flex-wrap" role="group" aria-label="Transformer blocks">
             {layers.map((_, b) => (
-              <button key={b} onClick={() => setActiveBlock(b)}
+              <button key={b} type="button" onClick={() => setActiveBlock(b)}
+                aria-label={`Block ${b + 1}`}
+                aria-pressed={activeBlock === b}
                 className={[
-                  "px-1.5 py-0.5 rounded text-xs font-medium transition-colors",
+                  "inline-flex items-center justify-center min-w-6 min-h-6 px-1.5 py-0.5 rounded text-xs font-medium transition-colors",
                   activeBlock === b
                     ? "bg-indigo-600 text-white"
                     : "bg-secondary text-muted-foreground hover:text-foreground",
@@ -1354,11 +1360,13 @@ export function TransformerArchitectureViz({ example }: { example: VizExample })
         </div>
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground font-medium">Head</span>
-          <div className="flex gap-0.5 flex-wrap" role="group">
+          <div className="flex gap-0.5 flex-wrap" role="group" aria-label="Attention heads">
             {Array.from({ length: numHeads }).map((_, h) => (
-              <button key={h} onClick={() => setActiveHead(h)}
+              <button key={h} type="button" onClick={() => setActiveHead(h)}
+                aria-label={`Attention head ${h + 1}`}
+                aria-pressed={activeHead === h}
                 className={[
-                  "px-1.5 py-0.5 rounded text-xs font-medium transition-colors",
+                  "inline-flex items-center justify-center min-w-6 min-h-6 px-1.5 py-0.5 rounded text-xs font-medium transition-colors",
                   activeHead === h
                     ? "bg-violet-500 text-white"
                     : "bg-secondary text-muted-foreground hover:text-foreground",

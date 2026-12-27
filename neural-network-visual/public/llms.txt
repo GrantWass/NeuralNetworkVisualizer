@@ -1,14 +1,18 @@
 # nn-visual.com
 
-A free interactive visualizer for neural networks and transformer attention. Built by Grant Wasserman to help students understand how modern machine learning models work.
+A free interactive visualizer and simulator for neural networks, transformers, attention and CNNs. Built by Grant Wasserman to help students understand how modern machine learning models work.
 
 ## Pages
 
-- [Neural Network Visualizer](https://www.nn-visual.com/): Configure a neural network architecture, train it on real datasets (Iris, Auto MPG), and watch forward propagation and backpropagation step by step. Includes a full written explanation of how neural networks learn.
+- [Neural Network Visualizer & Simulator](https://www.nn-visual.com/): Free online neural network simulator and visualization. Configure a neural network architecture, train it on real datasets (XOR, Iris, Auto MPG, MNIST), and watch forward propagation, loss, backpropagation and gradient descent step by step. Includes a written explanation of how neural networks learn.
 
-- [How Attention Works](https://www.nn-visual.com/attention): Interactive walkthrough of self-attention using real BERT weights: tokens, embeddings, queries, keys and values, multi-head attention, and encoder vs. decoder masking. Eight hand-curated sentences illustrate specific linguistic phenomena.
+- [Self-Attention Visualization](https://www.nn-visual.com/attention): Interactive walkthrough of self-attention using real BERT weights: tokens, embeddings, queries, keys and values, multi-head attention, attention heatmaps, and encoder vs. decoder masking. Eight hand-curated sentences illustrate specific linguistic phenomena.
 
-- [Transformer Architecture Visualizer](https://www.nn-visual.com/transformers): Follow tokens through a transformer step by step: embeddings, multi-head attention, feed-forward blocks and GPT-2's output predictions.
+- [Transformer Architecture Visualization](https://www.nn-visual.com/transformers): Follow tokens through a transformer step by step: embeddings, multi-head attention, feed-forward blocks, residual connections and GPT-2's output predictions, plus an annotated transformer architecture diagram comparing encoder-only BERT, decoder-only GPT and encoder-decoder T5.
+
+- [CNN Visualization](https://www.nn-visual.com/cnn): Interactive CNN simulator. Step a 3×3 kernel over an image to build a feature map, then apply ReLU and 2×2 max pooling. Explains CNN layers, feature maps and CNN architecture.
+
+- [Neural Network Diagram](https://www.nn-visual.com/diagram): Annotated neural network diagram showing input, hidden and output layers, weights, biases and activations, with a downloadable SVG. Includes an animated neural network diagram and an explanation of forward propagation and backpropagation.
 
 - [About](https://www.nn-visual.com/about): Why the site exists and who made it.
 
@@ -17,6 +21,7 @@ A free interactive visualizer for neural networks and transformer attention. Bui
 - **Multi-head attention grid**: Four individual heads shown side by side (heads 1, 4, 8, 12 of BERT layer 6), each with a hand-written analysis of the relationship it tracks.
 - **Query / Key breakdown**: For each token, the raw 64-dimensional Q and K projection vectors are shown as color-coded strips, along with pre-softmax dot-product scores and final softmax attention weights.
 - **Encoder vs. decoder section**: Explains bidirectional (BERT) vs. causal (GPT/Claude) attention.
+- **Attention heatmap example**: Static self-attention heatmap of "The animal didn't cross the street because it was too tired" showing "it" attending strongly to "animal".
 
 ## Curated linguistic examples
 
@@ -37,6 +42,8 @@ A free interactive visualizer for neural networks and transformer attention. Bui
 - Multi-head attention and head specialization
 - Encoder-only (BERT), decoder-only (GPT/Claude), and encoder-decoder (T5) transformer architectures
 - Real linguistic phenomena: anaphora resolution, PP attachment, subject-verb agreement, negation, reflexive binding
+- Convolutional neural networks: convolution kernels, feature maps, ReLU, max pooling
+- Neural network diagrams and animated forward passes
 
 ## Technical details
 

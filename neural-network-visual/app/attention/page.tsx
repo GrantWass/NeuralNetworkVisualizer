@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import AttentionVizClient from "./AttentionVizClient";
 
+const TITLE = "Self-Attention Visualization: Interactive BERT Heatmaps";
+const DESCRIPTION =
+  "See how self-attention works with real BERT attention weights. Explore tokens, query-key scores, attention heads, and encoder vs. decoder masking.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Self-Attention Visualizer: See How Transformers Work" },
-  description:
-    "See how self-attention works with real BERT patterns. Explore tokens, attention heads, query-key scores, and encoder vs. decoder behavior interactively.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: "https://www.nn-visual.com/attention" },
   openGraph: {
-    title: "Self-Attention Visualizer: See How Transformers Work",
-    description:
-      "See how self-attention works with real BERT patterns. Explore tokens, attention heads, query-key scores, and encoder vs. decoder behavior interactively.",
+    title: TITLE,
+    description: DESCRIPTION,
     url: "https://www.nn-visual.com/attention",
   },
 };
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 const learningResourceLd = {
   "@context": "https://schema.org",
   "@type": "LearningResource",
-  name: "How Attention Works — Interactive Visualization",
+  name: "Self-Attention Visualization — Interactive Attention Weights",
   description:
     "Explore self-attention, the mechanism behind every major language model. Click through attention patterns and see how transformers handle pronouns, agreement, and long-range dependencies.",
   url: "https://www.nn-visual.com/attention",
@@ -26,6 +28,8 @@ const learningResourceLd = {
   educationalLevel: "Undergraduate",
   teaches: [
     "Self-attention",
+    "Attention visualization",
+    "Attention heatmap",
     "Transformers",
     "Multi-head attention",
     "Query Key Value vectors",
@@ -48,9 +52,9 @@ const learningResourceLd = {
 const articleLd = {
   "@context": "https://schema.org",
   "@type": "Article",
-  headline: "How Attention Works: An Interactive Transformer Visualization",
+  headline: "Self-Attention Visualization: How Attention Works",
   description:
-    "A hands-on explanation of self-attention, the core mechanism behind transformer models like GPT, Claude, and BERT.",
+    "A hands-on explanation of self-attention, the core mechanism behind transformer models like GPT, Claude, and BERT, with real BERT attention weights.",
   url: "https://www.nn-visual.com/attention",
   author: {
     "@type": "Person",

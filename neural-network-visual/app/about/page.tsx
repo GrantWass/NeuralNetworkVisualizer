@@ -40,6 +40,16 @@ const personLd = {
       name: "How Transformers Work — Interactive Architecture Diagram",
       url: "https://www.nn-visual.com/transformers",
     },
+    {
+      "@type": "WebApplication",
+      name: "CNN Visualization — Interactive Convolution and Feature Maps",
+      url: "https://www.nn-visual.com/cnn",
+    },
+    {
+      "@type": "WebApplication",
+      name: "Neural Network Diagram",
+      url: "https://www.nn-visual.com/diagram",
+    },
   ],
 };
 

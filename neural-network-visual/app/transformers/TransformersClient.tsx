@@ -1,8 +1,11 @@
 "use client";
 import { useEffect, useState, useRef } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { TransformerArchitectureViz, type VizExample } from "@/components/transformer/TransformerArchitectureViz";
 import { runGPT2Inference } from "@/lib/gpt2-live-inference";
+import { FaqSection } from "@/components/FaqSection";
+import { TRANSFORMER_FAQS } from "./faqs";
 import ContactInfo from "../contact";
 
 // Precomputed examples are split into per-example files under /data/gpt2-examples/
@@ -225,11 +228,10 @@ export default function TransformersClient() {
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500" />
           Interactive Visualization
         </span>
-        <h1 className="text-3xl font-bold tracking-tight">How Transformers Work</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Transformer Architecture Visualization</h1>
         <p className="text-muted-foreground max-w-2xl leading-relaxed">
-          The transformer is the architecture behind GPT, Claude, BERT, and every major language model.
-          The interactive diagram below shows the full pipeline — from input tokens through stacked attention
-          blocks to an output distribution. The sections below explain each component.
+          Follow a sentence through GPT-2, from tokens and embeddings through multi-head attention to
+          the predicted next word.
         </p>
       </header>
 
@@ -383,16 +385,16 @@ export default function TransformersClient() {
                       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">First</p>
                       <p className="text-sm font-semibold text-foreground">Multi-Head Attention</p>
                       <p className="text-xs text-muted-foreground leading-relaxed">Every token attends to every other token simultaneously, weighted by relevance.</p>
-                      <Link href="/attention" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
-                        How attention works →
+                      <Link href="/attention" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300">
+                        Self-attention visualization →
                       </Link>
                     </div>
                     <div className="rounded-lg border border-border bg-card p-3 space-y-1.5">
                       <p className="text-xs font-medium text-muted-foreground uppercase tracking-wide">Then</p>
                       <p className="text-sm font-semibold text-foreground">Feed-Forward Network</p>
                       <p className="text-xs text-muted-foreground leading-relaxed">A small neural network applied independently to each token to refine its representation.</p>
-                      <Link href="/" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline">
-                        See it in the neural network visualizer →
+                      <Link href="/" className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300">
+                        See it in the neural network simulator →
                       </Link>
                     </div>
                   </div>
@@ -411,6 +413,59 @@ export default function TransformersClient() {
         </div>
       </section>
 
+      {/* ── Transformer Architecture Diagram ── */}
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Transformer Architecture Diagram</h2>
+        <p className="text-muted-foreground leading-relaxed max-w-2xl">
+          Tokens are embedded, refined by a stack of identical blocks, then turned into next-token
+          probabilities.
+        </p>
+        <figure className="space-y-2">
+          <Image
+            src="/transformer-architecture-diagram.svg"
+            alt="Transformer architecture diagram: input tokens become embeddings, pass through stacked transformer blocks containing multi-head self-attention, add and layer norm, a feed-forward network and another add and layer norm with residual connections, then an output head produces next-token probabilities. Cards compare encoder-only BERT, decoder-only GPT and encoder-decoder T5."
+            width={1200}
+            height={780}
+            unoptimized
+            className="w-full h-auto rounded-lg border border-border bg-card"
+          />
+          <figcaption className="text-xs text-muted-foreground max-w-2xl">
+            Annotated transformer architecture diagram comparing encoder-only (BERT), decoder-only (GPT)
+            and encoder-decoder (T5) designs.{" "}
+            <a
+              href="/transformer-architecture-diagram.svg"
+              download
+              className="text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300"
+            >
+              Download this diagram (SVG)
+            </a>
+          </figcaption>
+        </figure>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-3 max-w-4xl">
+          <div className="rounded-lg border border-border bg-card p-3 space-y-1.5">
+            <p className="text-sm font-semibold">Encoder-only (BERT)</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Bidirectional self-attention lets every token see both left and right context. Trained with
+              masked-token prediction, BERT is designed for understanding and embeddings rather than generation.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3 space-y-1.5">
+            <p className="text-sm font-semibold">Decoder-only (GPT, Claude)</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              Causal masking means each token can only attend to earlier tokens. That makes next-token
+              prediction the training objective — and powers text generation.
+            </p>
+          </div>
+          <div className="rounded-lg border border-border bg-card p-3 space-y-1.5">
+            <p className="text-sm font-semibold">Encoder–decoder (T5, BART)</p>
+            <p className="text-xs text-muted-foreground leading-relaxed">
+              An encoder reads the input and a decoder generates the output using cross-attention over the
+              encoder&apos;s representations. Common for translation and summarization.
+            </p>
+          </div>
+        </div>
+      </section>
+
       {/* ── Why Stack Blocks? ── */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">Why Stack Blocks?</h2>
@@ -421,18 +476,18 @@ export default function TransformersClient() {
         </p>
         <div className="flex gap-4 overflow-x-auto pb-2">
           {[
-            { layer: "Layer 1–2", color: "#bfdbfe", desc: "Punctuation,\nadjacent words" },
-            { layer: "Layer 3–5", color: "#93c5fd", desc: "Syntax,\npart-of-speech" },
-            { layer: "Layer 6–9", color: "#6366f1", desc: "Semantics,\ncoreference" },
-            { layer: "Layer 10–12", color: "#4338ca", desc: "Task-specific\nfeatures" },
-          ].map(({ layer, color, desc }) => (
+            { layer: "Layer 1–2", color: "#bfdbfe", fg: "#1e3a8a", desc: "Punctuation,\nadjacent words" },
+            { layer: "Layer 3–5", color: "#93c5fd", fg: "#1e3a8a", desc: "Syntax,\npart-of-speech" },
+            { layer: "Layer 6–9", color: "#4f46e5", fg: "#ffffff", desc: "Semantics,\ncoreference" },
+            { layer: "Layer 10–12", color: "#3730a3", fg: "#ffffff", desc: "Task-specific\nfeatures" },
+          ].map(({ layer, color, fg, desc }) => (
             <div
               key={layer}
               className="flex flex-col items-center gap-2 shrink-0"
             >
               <div
-                className="h-16 w-20 rounded-lg flex items-center justify-center text-white text-[10px] font-semibold text-center leading-tight"
-                style={{ background: color }}
+                className="h-16 w-20 rounded-lg flex items-center justify-center text-[10px] font-semibold text-center leading-tight"
+                style={{ background: color, color: fg }}
               >
                 {desc}
               </div>
@@ -625,6 +680,13 @@ export default function TransformersClient() {
         </p>
       </section>
 
+      {/* ── FAQ ── */}
+      <FaqSection
+        title="Common Questions"
+        items={TRANSFORMER_FAQS}
+        id="transformer-faq"
+      />
+
       {/* ── Further Reading ── */}
       <section className="space-y-3 border-t border-border pt-8">
         <h2 className="text-base font-semibold text-muted-foreground uppercase tracking-wide">Further reading</h2>
@@ -634,7 +696,7 @@ export default function TransformersClient() {
               href="https://arxiv.org/abs/1706.03762"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300"
             >
               Vaswani et al. — Attention Is All You Need (2017)
             </a>
@@ -645,15 +707,15 @@ export default function TransformersClient() {
               href="https://jalammar.github.io/illustrated-transformer/"
               target="_blank"
               rel="noopener noreferrer"
-              className="text-indigo-600 dark:text-indigo-400 hover:underline"
+              className="text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300"
             >
               Jay Alammar — The Illustrated Transformer
             </a>
             <span className="text-muted-foreground ml-2">An excellent visual walkthrough.</span>
           </li>
           <li>
-            <Link href="/attention" className="text-indigo-600 dark:text-indigo-400 hover:underline">
-              Attention deep dive →
+            <Link href="/attention" className="text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300">
+              Self-attention visualization →
             </Link>
             <span className="text-muted-foreground ml-2">Real BERT weights, QKV breakdown, multi-head analysis.</span>
           </li>
@@ -667,11 +729,15 @@ export default function TransformersClient() {
         <p className="mt-2 text-muted-foreground">
           Return to the{" "}
           <Link href="/" className="underline underline-offset-4 hover:text-foreground">
-            neural network visualizer
+            neural network simulator
           </Link>
-          {" "}or explore{" "}
+          , explore the{" "}
           <Link href="/attention" className="underline underline-offset-4 hover:text-foreground">
-            how attention works in detail
+            self-attention visualization
+          </Link>
+          , or try the{" "}
+          <Link href="/cnn" className="underline underline-offset-4 hover:text-foreground">
+            CNN visualization
           </Link>
           .
         </p>

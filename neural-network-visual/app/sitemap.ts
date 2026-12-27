@@ -1,24 +1,37 @@
 import type { MetadataRoute } from 'next'
 
 export default function sitemap(): MetadataRoute.Sitemap {
+  const updated = new Date('2026-12-27')
   return [
     {
       url: 'https://www.nn-visual.com',
-      lastModified: new Date('2026-06-09'),
+      lastModified: updated,
       changeFrequency: 'weekly',
       priority: 1,
     },
     {
       url: 'https://www.nn-visual.com/attention',
-      lastModified: new Date('2026-12-27'),
+      lastModified: updated,
       changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
       url: 'https://www.nn-visual.com/transformers',
-      lastModified: new Date('2026-05-21'),
+      lastModified: updated,
       changeFrequency: 'weekly',
       priority: 0.8,
+    },
+    {
+      url: 'https://www.nn-visual.com/cnn',
+      lastModified: updated,
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+    {
+      url: 'https://www.nn-visual.com/diagram',
+      lastModified: updated,
+      changeFrequency: 'monthly',
+      priority: 0.7,
     },
     {
       url: 'https://www.nn-visual.com/about',

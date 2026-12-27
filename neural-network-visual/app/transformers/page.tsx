@@ -2,15 +2,17 @@ import type { Metadata } from "next";
 import { JsonLd } from "@/components/JsonLd";
 import TransformersClient from "./TransformersClient";
 
+const TITLE = "Transformer Visualization: Interactive GPT-2 Architecture";
+const DESCRIPTION =
+  "Interactive transformer visualization: trace tokens through embeddings, multi-head attention and feed-forward blocks, with real GPT-2 predictions.";
+
 export const metadata: Metadata = {
-  title: { absolute: "Transformer Architecture Visualizer: GPT & BERT" },
-  description:
-    "Explore transformer architecture step by step. Trace tokens through embeddings, multi-head attention, feed-forward blocks, and GPT-2 output predictions.",
+  title: { absolute: TITLE },
+  description: DESCRIPTION,
   alternates: { canonical: "https://www.nn-visual.com/transformers" },
   openGraph: {
-    title: "Transformer Architecture Visualizer: GPT & BERT",
-    description:
-      "Explore transformer architecture step by step. Trace tokens through embeddings, multi-head attention, feed-forward blocks, and GPT-2 output predictions.",
+    title: TITLE,
+    description: DESCRIPTION,
     url: "https://www.nn-visual.com/transformers",
   },
 };
@@ -18,17 +20,18 @@ export const metadata: Metadata = {
 const learningResourceLd = {
   "@context": "https://schema.org",
   "@type": "LearningResource",
-  name: "How Transformers Work — Interactive Architecture Diagram",
+  name: "Transformer Architecture Visualization — Interactive GPT-2 & BERT Diagram",
   description:
-    "An interactive diagram of the transformer architecture with real attention weights. Explore embeddings, attention blocks, and output distributions for GPT and BERT.",
+    "An interactive transformer visualization with a full architecture diagram and real GPT-2 attention weights. Explore embeddings, multi-head self-attention, feed-forward blocks, residual connections and output distributions for GPT and BERT.",
   url: "https://www.nn-visual.com/transformers",
   learningResourceType: "Interactive simulation",
   educationalLevel: "Undergraduate",
   teaches: [
     "Transformer architecture",
+    "Transformer architecture diagram",
     "Self-attention",
     "Multi-head attention",
-    "Encoder vs Decoder",
+    "Encoder vs. Decoder",
     "GPT",
     "BERT",
     "Embeddings",
@@ -50,9 +53,9 @@ const learningResourceLd = {
 const articleLd = {
   "@context": "https://schema.org",
   "@type": "Article",
-  headline: "How Transformers Work: An Interactive Architecture Visualization",
+  headline: "Transformer Architecture Visualization: How Transformers Work",
   description:
-    "A visual walkthrough of the transformer — the architecture behind GPT, Claude, and BERT. Includes an interactive pipeline diagram with real attention weights.",
+    "A visual walkthrough of the transformer — the architecture behind GPT, Claude, and BERT. Includes an interactive pipeline diagram, an annotated architecture diagram, and real attention weights.",
   url: "https://www.nn-visual.com/transformers",
   author: {
     "@type": "Person",
@@ -64,7 +67,7 @@ const articleLd = {
     name: "Grant Wasserman",
   },
   datePublished: "2026-05-19",
-  dateModified: "2026-05-19",
+  dateModified: "2026-12-27",
 };
 
 export default function TransformersPage() {

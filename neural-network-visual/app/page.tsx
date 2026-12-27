@@ -8,6 +8,7 @@ import Graph from "@/components/network/neural";
 import Explain from "@/components/network/explain";
 import Walkthrough from "@/components/network/walkthrough";
 import { JsonLd } from "@/components/JsonLd";
+import { FaqSection, type FaqItem } from "@/components/FaqSection";
 import ContactInfo from "./contact";
 import {
   BrainCircuit,
@@ -260,29 +261,48 @@ function ActivationChips({ items }: { items: string[] }) {
 }
 
 export const metadata: Metadata = {
-  title: "Interactive Neural Network Visualizer — See How Each Layer Activates",
+  title: "Neural Network Visualization & Simulator | Free, Interactive",
   description:
-    "An interactive tool for understanding how neural networks learn. Configure hidden layers, train on real data, and watch forward and backpropagation step by step.",
+    "Build a neural network, train it on XOR, Iris or MNIST, and watch forward and backpropagation step by step. Free, no signup or code.",
   alternates: { canonical: "https://www.nn-visual.com" },
   openGraph: {
-    title: "Interactive Neural Network Visualizer — See How Each Layer Activates",
+    title: "Neural Network Visualization & Simulator | Free, Interactive",
     description:
-      "An interactive tool for understanding how neural networks learn. Configure hidden layers, train on real data, and watch forward and backpropagation step by step.",
+      "Build a neural network, train it on XOR, Iris or MNIST, and watch forward and backpropagation step by step. Free, no signup or code.",
     url: "https://www.nn-visual.com",
   },
 };
 
+const HOME_FAQS: FaqItem[] = [
+  {
+    question: "Can I train a neural network online for free?",
+    answer:
+      "Yes. Pick XOR, Iris, Auto MPG or MNIST, initialize the model and press train. There is nothing to install and no signup.",
+  },
+  {
+    question: "Can I build my own neural network here?",
+    answer:
+      "Yes. Set the number of hidden layers, the neurons in each one, their activation functions (ReLU, sigmoid, tanh or linear) and the learning rate.",
+  },
+  {
+    question: "What is the difference between a neural network visualizer and a simulator?",
+    answer:
+      "A visualizer shows what a network is doing. A simulator also lets you change the network and run the training yourself. This page does both.",
+  },
+];
+
 const learningResourceLd = {
   "@context": "https://schema.org",
   "@type": "LearningResource",
-  name: "Interactive Neural Network Visualization",
+  name: "Interactive Neural Network Visualization & Simulator",
   description:
-    "An interactive tool for understanding how neural networks learn. Configure hidden layers, train on real data, and watch forward and backpropagation step by step.",
+    "A free interactive neural network simulator and visualizer. Build a network, train it on real data, and watch forward propagation, backpropagation and gradient descent step by step.",
   url: "https://www.nn-visual.com",
   learningResourceType: "Interactive simulation",
   educationalLevel: "Undergraduate",
   teaches: [
     "Neural networks",
+    "Neural network simulation",
     "Backpropagation",
     "Forward propagation",
     "Gradient descent",
@@ -304,9 +324,9 @@ const learningResourceLd = {
 const articleLd = {
   "@context": "https://schema.org",
   "@type": "Article",
-  headline: "How Neural Networks Learn: An Interactive Explanation",
+  headline: "Neural Network Visualization: How Neural Networks Learn",
   description:
-    "A walkthrough of how neural networks represent and learn from data, paired with an interactive visualization.",
+    "A walkthrough of how neural networks represent and learn from data, paired with an interactive neural network simulator and visualizer.",
   url: "https://www.nn-visual.com",
   author: {
     "@type": "Person",
@@ -318,7 +338,7 @@ const articleLd = {
     name: "Grant Wasserman",
   },
   datePublished: "2026-05-11",
-  dateModified: "2026-05-11",
+  dateModified: "2026-12-27",
 };
 
 export default function NeuralNetworkViz() {
@@ -335,22 +355,42 @@ export default function NeuralNetworkViz() {
           </span>
           <Walkthrough />
         </div>
-        <h1 className="text-3xl font-bold tracking-tight">Neural Network Visualizer</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Neural Network Visualizer &amp; Simulator</h1>
         <p className="text-muted-foreground max-w-2xl leading-relaxed">
-          Configure a network, train it on real data, and watch forward and
-          backpropagation step by step. Below the visualizer, a written
-          explanation walks through what&apos;s happening and why.
+          Build a network, train it on real data, and watch forward and backpropagation step by
+          step. Free, with no code or signup.
         </p>
         <p className="text-muted-foreground max-w-2xl leading-relaxed text-sm">
-          Build intuition for deep learning — from gradient descent and
-          loss functions to weights, biases, and activation functions. No
-          code required.
+          Learning about language models? See the{" "}
+          <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground">
+            transformer visualization
+          </Link>{" "}
+          and the{" "}
+          <Link href="/attention" className="underline underline-offset-4 hover:text-foreground">
+            self-attention visualization
+          </Link>
+          .
         </p>
       </header>
 
       <Config />
       <Graph />
       <Explain />
+
+      <section
+        className="mt-10 w-full space-y-4 border-t border-border pt-6"
+        aria-labelledby="simulator-guide"
+      >
+        <h2 id="simulator-guide" className="text-2xl font-semibold tracking-tight">
+          How to Use the Neural Network Simulator
+        </h2>
+        <ol className="max-w-3xl list-decimal space-y-1 pl-5 leading-relaxed text-muted-foreground">
+          <li>Pick a dataset. XOR is the smallest and quickest to train.</li>
+          <li>Add hidden layers, then set the neurons and activation function for each.</li>
+          <li>Initialize the model and train it. Watch the loss as the weights change.</li>
+          <li>Inspect the predictions, weights and gradients to see why it gave each answer.</li>
+        </ol>
+      </section>
 
       <article className="mt-8 w-full space-y-3 border-t border-border pt-6">
         {markdownBlocks.map((block, index) => {
@@ -427,20 +467,34 @@ export default function NeuralNetworkViz() {
         })}
       </article>
 
+      <FaqSection
+        title="Common Questions"
+        items={HOME_FAQS}
+        id="home-faq"
+      />
+
       <section className="mt-10 w-full border-t border-border pt-6">
         <h2 className="text-base font-semibold text-muted-foreground uppercase tracking-wide">
           Continue learning
         </h2>
         <p className="mt-2 text-muted-foreground">
-          Explore{" "}
+          Explore the{" "}
           <Link href="/attention" className="underline underline-offset-4 hover:text-foreground">
-            how attention works
+            self-attention visualization
           </Link>
           , see the{" "}
           <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground">
-            full transformer architecture
+            transformer architecture visualization
           </Link>
-          , or read{" "}
+          , try the{" "}
+          <Link href="/cnn" className="underline underline-offset-4 hover:text-foreground">
+            CNN visualization
+          </Link>
+          , or download the annotated{" "}
+          <Link href="/diagram" className="underline underline-offset-4 hover:text-foreground">
+            neural network diagram
+          </Link>
+          . You can also read{" "}
           <Link href="/about" className="underline underline-offset-4 hover:text-foreground">
             how this project started
           </Link>

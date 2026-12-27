@@ -1,10 +1,13 @@
 "use client";
 import { useState, useRef, type ReactNode } from "react";
+import Image from "next/image";
 import type { TransformerExample } from "./types";
 import { useAttentionManifest, useAttentionExample, ExamplesError, ExamplesLoading } from "./useAttentionExamples";
 import { useOnFirstView } from "@/lib/useOnFirstView";
 import Link from "next/link";
 import ContactInfo from "../contact";
+import { FaqSection } from "@/components/FaqSection";
+import { ATTENTION_FAQS } from "./faqs";
 import { HeatmapSVG } from "@/components/transformer/HeatmapSVG";
 import { QKVBreakdown } from "@/components/transformer/QKVBreakdown";
 import {
@@ -173,7 +176,7 @@ function SectionProjections() {
         together. For a closer look at how that fits into the full transformer block,
         see the{" "}
         <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground transition-colors">
-          transformer architecture visualizer
+          transformer architecture visualization
         </Link>
         .
       </p>
@@ -1008,7 +1011,7 @@ function Section7() {
         next distribution is computed live from GPT-2 running in your browser. To see how
         all the pieces fit together, visit the{" "}
         <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground transition-colors">
-          transformer architecture visualizer
+          transformer architecture visualization
         </Link>
         .
       </p>
@@ -1120,12 +1123,11 @@ export default function TransformerVizClient() {
           <span className="inline-block h-1.5 w-1.5 rounded-full bg-indigo-500" />
           Interactive Visualization
         </span>
-        <h1 className="text-3xl font-bold tracking-tight">How Attention Works</h1>
+        <h1 className="text-3xl font-bold tracking-tight">Self-Attention Visualization: How Attention Works</h1>
         <p className="text-muted-foreground max-w-2xl leading-relaxed">
           Self-attention is the core mechanism behind every major language model — GPT, Claude, BERT.
           It lets every token in a sequence directly attend to every other token, deciding what context
-          it needs. This page walks through the mechanism step by step using real attention weights
-          extracted from BERT, from the math to multi-head patterns to encoder vs. decoder masking.
+          it needs. This page shows how, using real attention weights from BERT.
         </p>
       </header>
 
@@ -1143,6 +1145,42 @@ export default function TransformerVizClient() {
       <SectionMultiHead example={example} placeholder={placeholder} />
       <Section5and6 />
       <Section7 />
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Attention Heatmap Example</h2>
+        <p className="text-muted-foreground max-w-2xl leading-relaxed">
+          Each row is the token doing the looking and each column is the token being looked at. Darker
+          cells mean more attention. In this head, &ldquo;it&rdquo; attends most to &ldquo;animal&rdquo;.
+        </p>
+        <figure className="space-y-2">
+          <Image
+            src="/self-attention-heatmap-example.svg"
+            alt="Self-attention heatmap for the sentence The animal didn't cross the street because it was too tired, generated from BERT layer 6 head 1. The row for 'it' attends most strongly to 'animal'."
+            width={682}
+            height={702}
+            unoptimized
+            className="w-full max-w-3xl h-auto rounded-lg border border-border bg-card"
+          />
+          <figcaption className="text-xs text-muted-foreground max-w-2xl">
+            Attention heatmap example: real BERT layer 6, head 1 weights. Rows are normalized attention
+            distributions over the tokens in the sentence.{" "}
+            <a
+              href="/self-attention-heatmap-example.svg"
+              download
+              className="text-indigo-600 dark:text-indigo-400 underline underline-offset-2 hover:text-indigo-800 dark:hover:text-indigo-300"
+            >
+              Download this heatmap (SVG)
+            </a>
+          </figcaption>
+        </figure>
+      </section>
+
+      <FaqSection
+        title="Common Questions"
+        items={ATTENTION_FAQS}
+        id="attention-faq"
+      />
+
       <FurtherReading />
 
       <section className="border-t border-border pt-6">
@@ -1152,7 +1190,15 @@ export default function TransformerVizClient() {
         <p className="mt-2 text-muted-foreground">
           Return to the{" "}
           <Link href="/" className="underline underline-offset-4 hover:text-foreground">
-            neural network visualizer
+            neural network simulator
+          </Link>
+          , see the{" "}
+          <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground">
+            transformer architecture visualization
+          </Link>
+          , or explore the{" "}
+          <Link href="/cnn" className="underline underline-offset-4 hover:text-foreground">
+            CNN visualization
           </Link>
           .
         </p>

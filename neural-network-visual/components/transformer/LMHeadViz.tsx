@@ -210,6 +210,7 @@ export function LMHeadViz({ example }: { example: VizExample }) {
             min={0.1}
             max={2.0}
             step={0.05}
+            aria-label="Sampling temperature"
             value={temperature}
             onChange={(e) => setTemperature(Number(e.target.value))}
             className="w-28 h-1 accent-orange-400 cursor-pointer"
@@ -238,6 +239,7 @@ export function LMHeadViz({ example }: { example: VizExample }) {
             min={1}
             max={MAX_K}
             step={1}
+            aria-label="Top-k candidates"
             value={topK}
             onChange={(e) => setTopK(Number(e.target.value))}
             className="w-28 h-1 accent-green-400 cursor-pointer"
