@@ -3,7 +3,7 @@
 Interactive visualizations of neural networks and transformers.
 
 - **`backend/`** — a pure-NumPy neural network implementation (`NeuralNetwork`, `NeuronLayer`, optimizers) exposed through a FastAPI app. Trains on small datasets (XOR, iris, auto_mpg, MNIST) and streams per-layer activations/gradients to the frontend. Deployed to AWS Lambda via Mangum.
-- **`neural-network-visual/`** — the Next.js frontend: network training visualizer/simulator, self-attention visualizer, transformer architecture visualizer, CNN convolution visualizer, and neural network diagram/animation pages.
+- **`neural-network-visual/`** — the Next.js frontend: network training visualizer/simulator, self-attention visualizer, transformer architecture visualizer, CNN convolution visualizer, and neural network diagram/animation pages. Smaller interactive labs sit alongside these; `neural-network-visual/ideas.md` lists what is built and what is still open.
 
 ## Backend development
 

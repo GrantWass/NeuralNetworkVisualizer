@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TransformerArchitectureViz, type VizExample } from "@/components/transformer/TransformerArchitectureViz";
 import { runGPT2Inference } from "@/lib/gpt2-live-inference";
 import { FaqSection } from "@/components/FaqSection";
+import { PositionalEncodingExplorer } from "@/components/transformer/PositionalEncodingExplorer";
 import { TRANSFORMER_FAQS } from "./faqs";
 import ContactInfo from "../contact";
 
@@ -413,6 +414,12 @@ export default function TransformersClient() {
           </div>
           <BlockDiagram />
         </div>
+      </section>
+
+      {/* ── Positional encoding lab ── */}
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Positional Encoding: How Transformers Know Word Order</h2>
+        <PositionalEncodingExplorer />
       </section>
 
       {/* ── Transformer Architecture Diagram ── */}

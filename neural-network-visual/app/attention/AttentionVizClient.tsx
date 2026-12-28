@@ -21,6 +21,8 @@ import {
 // import { Input } from "@/components/ui/input";      // live inference disabled
 import { Gloss } from "@/components/transformer/Gloss";
 import { EmbeddingExplorer } from "@/components/transformer/EmbeddingExplorer";
+import { QKVAttentionLab } from "@/components/transformer/QKVAttentionLab";
+import { HeadAttentionSplit } from "@/components/transformer/HeadAttentionSplit";
 import encDecTrace from "./enc_dec_trace.json";
 
 // Sentence used in sections 1 and 2
@@ -532,6 +534,14 @@ function detectHeadPattern(rawMatrix: number[][], rawTokens: string[]): HeadPatt
 // ─── Section 3 + 4 ────────────────────────────────────────────────────────────
 
 function SectionMultiHead({ example, placeholder }: { example: TransformerExample | null; placeholder: ReactNode }) {
+  const headNumbers = example
+    ? example.multiHeadAttention.map((_, hi) => (example.headIndices ? (example.headIndices![hi] ?? hi) + 1 : hi + 1))
+    : [];
+  const annotations = example
+    ? example.multiHeadAttention.map(
+        (headMatrix, hi) => HEAD_ANALYSIS[example.id]?.[hi] || detectHeadPattern(headMatrix, example.tokens),
+      )
+    : [];
 
   return (
     <>
@@ -549,33 +559,40 @@ function SectionMultiHead({ example, placeholder }: { example: TransformerExampl
           labeled by the pattern it forms.
         </p>
 
-        {!example ? placeholder : <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {example.multiHeadAttention.map((headMatrix, hi) => {
-            const headNumber = example.headIndices
-              ? (example.headIndices![hi] ?? hi) + 1
-              : hi + 1;
-            const curated = HEAD_ANALYSIS[example.id]?.[hi];
-            const { label, description } = curated || detectHeadPattern(headMatrix, example.tokens);
-            return (
-              <div key={hi}>
-                <div>
-                  <p className="text-sm font-medium">
-                    Head {headNumber}
-                    <span className="ml-2 text-xs font-normal text-indigo-600">{label}</span>
-                  </p>
-                  {description && (
-                    <p className="text-xs text-muted-foreground mt-0.5 max-w-xs">{description}</p>
-                  )}
-                </div>
-                <HeatmapSVG
-                  tokens={example.tokens}
-                  matrix={headMatrix}
-                  cellSize={26}
-                />
-              </div>
-            );
-          })}
-        </div>}
+        {!example ? placeholder : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+              {example.multiHeadAttention.map((headMatrix, hi) => {
+                const headNumber = headNumbers[hi] ?? hi + 1;
+                const { label, description } = annotations[hi];
+                return (
+                  <div key={hi}>
+                    <div>
+                      <p className="text-sm font-medium">
+                        Head {headNumber}
+                        <span className="ml-2 text-xs font-normal text-indigo-600">{label}</span>
+                      </p>
+                      {description && (
+                        <p className="text-xs text-muted-foreground mt-0.5 max-w-xs">{description}</p>
+                      )}
+                    </div>
+                    <HeatmapSVG
+                      tokens={example.tokens}
+                      matrix={headMatrix}
+                      cellSize={26}
+                    />
+                  </div>
+                );
+              })}
+            </div>
+            <HeadAttentionSplit
+              tokens={example.tokens}
+              matrices={example.multiHeadAttention}
+              headNumbers={headNumbers}
+              labels={annotations}
+            />
+          </>
+        )}
       </section>
     </>
   );
@@ -1139,6 +1156,11 @@ export default function TransformerVizClient() {
       <Section1 />
 
       <SectionProjections />
+
+      <section className="space-y-4">
+        <h2 className="text-xl font-semibold">Try It: How a Query Picks Its Keys</h2>
+        <QKVAttentionLab />
+      </section>
 
       <Section2 exampleLabels={manifest ?? []} selectedIdx={selectedIdx} onSelectChange={setSelectedIdx}>
         {example ? <ExampleBreakdown key={selectedIdx} example={example} /> : placeholder}

@@ -28,6 +28,9 @@ import { DecisionBoundary } from "@/components/network/decision-boundary";
 import { RegressionChart } from "@/components/network/regression-chart";
 import { SampleVisual } from "@/components/network/sample-visual";
 import { WeightHistogram } from "@/components/network/weight-histogram";
+import { NeuronHealth } from "@/components/network/neuron-health";
+import { LossSlicePanel } from "@/components/network/loss-landscape";
+import { SaliencyMap } from "@/components/network/saliency-map";
 
 // Register ChartJS components
 ChartJS.register(
@@ -308,7 +311,7 @@ const Explain = () => {
       name,
       setStepLayerHighlight,
       sessionId,
-      hoveredConnection,
+      hoveredConnection: selectedConnection,
       hoveredNode,
       setHoveredConnection,
       setHoveredNode,
@@ -331,6 +334,13 @@ const Explain = () => {
       computeQualification,
       epoch,
     } = useStore();
+
+    // Read the weight from the live network so the popup follows training and edits
+    const hoveredConnection = useMemo(() => {
+      if (!selectedConnection) return null;
+      const { layerIndex, fromIndex, toIndex, weight } = selectedConnection;
+      return { ...selectedConnection, weight: network?.layers[layerIndex]?.weights?.[fromIndex]?.[toIndex] ?? weight };
+    }, [selectedConnection, network]);
 
     // Actual index into the training data arrays (stratified, not just 0–25)
     const di = getDisplayIndex(sampleIndex);
@@ -490,6 +500,11 @@ const Explain = () => {
       if (isNaN(val)) return;
       await setWeight(hoveredConnection.layerIndex, hoveredConnection.fromIndex, hoveredConnection.toIndex, val);
       setEditingWeight(false);
+    };
+
+    const applyWeightFromSlice = async (val: number) => {
+      if (!hoveredConnection) return;
+      await setWeight(hoveredConnection.layerIndex, hoveredConnection.fromIndex, hoveredConnection.toIndex, val);
     };
 
     const layerComputationCount = network
@@ -731,7 +746,7 @@ const Explain = () => {
             {/* Node / Connection details popup — portalled over the graph */}
             {(hoveredConnection || (hoveredNode && network)) && typeof document !== "undefined" && createPortal(
                 <div style={{ position: "fixed", top: "50%", left: "50%", transform: "translate(-50%, -50%)", zIndex: 9998 }}
-                    className="bg-white border border-gray-200 rounded-2xl shadow-2xl p-5 w-[360px] max-w-[calc(100vw-2rem)]">
+                    className="bg-white border border-gray-200 rounded-2xl shadow-2xl p-5 w-[360px] max-w-[calc(100vw-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto">
                 <button
                     onClick={() => { setHoveredConnection(null); setHoveredNode(null); }}
                     className="absolute top-3 right-3 w-7 h-7 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600 hover:text-gray-900 transition-colors"
@@ -799,6 +814,19 @@ const Explain = () => {
                                     </div>
                                 );
                             })()}
+                            {hasTrained && network && (
+                                <LossSlicePanel
+                                    key={`${hoveredConnection.layerIndex}-${hoveredConnection.fromIndex}-${hoveredConnection.toIndex}-${hoveredConnection.weight}`}
+                                    connection={hoveredConnection}
+                                    network={network}
+                                    originalData={originalData}
+                                    dataset={dataset}
+                                    yMean={yMean}
+                                    yStd={yStd}
+                                    canApply={Boolean(sessionId)}
+                                    onApply={applyWeightFromSlice}
+                                />
+                            )}
                             {hasTrained && network && (() => {
                                 const li = hoveredConnection.layerIndex;
                                 const fromAct = li === 0
@@ -1071,6 +1099,7 @@ const Explain = () => {
                                             </div>
                                         );
                                     })}
+                                    <SaliencyMap />
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center h-full min-h-[60px]">
@@ -1637,9 +1666,10 @@ const Explain = () => {
                 </div>
             </div>
 
-            {/* Weight Distribution Histogram — live, per-layer filter */}
-            <div className="mt-3 mx-2">
+            {/* Weight Distribution + Neuron Activity — both live */}
+            <div className="mt-3 mx-2 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
                 <WeightHistogram network={network} />
+                <NeuronHealth network={network} />
             </div>
 
             {/* Explanation panel */}
