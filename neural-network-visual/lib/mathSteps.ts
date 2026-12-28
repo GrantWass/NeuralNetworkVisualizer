@@ -37,3 +37,8 @@ export function stepFocus(view: MathView, step: number, stepCount: number): Step
   const layer = stepCount - 1 - step;
   return { weights: layer, columns: [layer, layer + 1], target: null };
 }
+
+/** On phones the weight update is split in two. These values only appear in the "apply" half. */
+export function valueInApplyHalf(valueId: string): boolean {
+  return ["W", "B", "currentW", "currentB"].includes(valueId.split(":")[0]);
+}

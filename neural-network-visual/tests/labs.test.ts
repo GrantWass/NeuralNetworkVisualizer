@@ -6,7 +6,7 @@ import {
   dot,
   softmax,
 } from "../lib/transformerLabs";
-import { stepFocus, stepForValue } from "../lib/mathSteps";
+import { stepFocus, stepForValue, valueInApplyHalf } from "../lib/mathSteps";
 import { computeInkImportance, peakMagnitude } from "../lib/saliency";
 import { NeuronLayer } from "../components/network/static/types";
 import type { NetworkState } from "../components/network/static/types";
@@ -279,4 +279,9 @@ test("each math step points at the layer it works on", () => {
   assert.deepEqual(stepFocus("calculation", 2, 3), { weights: 1, columns: [1, 2], target: 1 });
   assert.deepEqual(stepFocus("backward", 0, 3), { weights: 2, columns: [2, 3], target: null });
   assert.deepEqual(stepFocus("backward", 2, 3), { weights: 0, columns: [0, 1], target: null });
+});
+
+test("only old and new weights sit in the apply half of an update", () => {
+  assert.ok(valueInApplyHalf("W:0") && valueInApplyHalf("currentB:1"));
+  assert.ok(!valueInApplyHalf("dW:0") && !valueInApplyHalf("input"));
 });

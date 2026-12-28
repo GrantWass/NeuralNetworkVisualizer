@@ -27,7 +27,7 @@ import DigitCanvas from "@/components/network/digit-canvas";
 import { DecisionBoundary } from "@/components/network/decision-boundary";
 import { RegressionChart } from "@/components/network/regression-chart";
 import { SampleVisual } from "@/components/network/sample-visual";
-import { stepFocus, stepForValue, type MathView } from "@/lib/mathSteps";
+import { stepFocus, stepForValue, valueInApplyHalf, type MathView } from "@/lib/mathSteps";
 import { StepMap } from "@/components/network/step-map";
 import { StepHeader } from "@/components/network/step-controls";
 import { LabDisclosure } from "@/components/LabDisclosure";
@@ -357,6 +357,8 @@ const Explain = () => {
     const [mathStep, setMathStep] = useState(0);
     // The network only dims to the current layer once the student starts stepping.
     const [hasStepped, setHasStepped] = useState(false);
+    // Phones show the weight update in two halves; wider screens show both at once.
+    const [updatePart, setUpdatePart] = useState<"find" | "apply">("find");
     const isNarrowViewport = useSyncExternalStore(
       narrowViewportSubscribe,
       () => window.matchMedia("(max-width: 999px)").matches,
@@ -440,6 +442,7 @@ const Explain = () => {
         setView(targetView);
         setMathStep(targetValueId ? stepForValue(targetView, targetValueId, layerComputationCount) : 0);
         setHasStepped(false);
+        setUpdatePart(targetValueId && valueInApplyHalf(targetValueId) ? "apply" : "find");
         setTimeout(() => {
             // Scroll to the specific highlighted element if possible
             if (targetValueId) {
@@ -551,7 +554,7 @@ const Explain = () => {
       index: mathStep,
       count: mathStepCount,
       showAll: showAllSteps,
-      onStep: (i: number) => { setMathStep(i); setHasStepped(true); },
+      onStep: (i: number) => { setMathStep(i); setHasStepped(true); setUpdatePart("find"); },
       onShowAll: (all: boolean) => { setShowAllSteps(all); setHasStepped(false); },
     };
 
@@ -1179,7 +1182,7 @@ const Explain = () => {
                                 key={v}
                                 type="button"
                                 aria-pressed={isActive}
-                                onClick={() => { setView(v); setMathStep(0); setHasStepped(false); }}
+                                onClick={() => { setView(v); setMathStep(0); setHasStepped(false); setUpdatePart("find"); }}
                                 className={`relative px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium ${roundClass} ${
                                     isActive ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100 border border-gray-300'
                                 }`}
@@ -1314,6 +1317,19 @@ const Explain = () => {
                             <p className="text-xs text-gray-500 italic mb-3">
                                 Each weight moves a small step opposite to its gradient. The step size is controlled by the learning rate η = {learningRate}.
                             </p>
+                            <div className="mb-4 grid grid-cols-2 gap-1 rounded-lg bg-gray-200 p-1 sm:hidden" role="group" aria-label="Part of the update">
+                                {([["find", "Find the change"], ["apply", "Apply the change"]] as const).map(([part, label]) => (
+                                    <button
+                                        key={part}
+                                        type="button"
+                                        aria-pressed={updatePart === part}
+                                        onClick={() => setUpdatePart(part)}
+                                        className={`rounded-md px-2 py-2 text-xs font-medium ${updatePart === part ? "bg-white text-gray-900 shadow-sm" : "text-gray-600"}`}
+                                    >
+                                        {label}
+                                    </button>
+                                ))}
+                            </div>
                             <div className="flex flex-col justify-center items-center flex-wrap gap-2 sm:gap-4">
                             {network?.layers.slice().reverse().map((layer: NeuronLayer, reversedIndex: number) => {
                                 const layerIndex = network.layers.length - reversedIndex;
@@ -1326,20 +1342,20 @@ const Explain = () => {
                                 const aPrevId = aPrevIdx < 0 ? 'input' : `A:${aPrevIdx}`;
 
                                 return (
-                                    <div key={`layer-${reversedIndex}-backprop`} className="flex flex-col gap-4 items-center border-t border-gray-300 pt-4">
+                                    <div key={`layer-${reversedIndex}-backprop`} className="w-full flex flex-col gap-4 items-center border-t border-gray-300 pt-4">
                                         {layerIndex === network.layers.length - 1
                                             ? <h2 className="text-md font-semibold text-gray-700">Output layer</h2>
                                             : <h2 className="text-md font-semibold text-gray-700">Hidden layer {layerIndex}</h2>}
 
                                         {/* dW/dB Derivation */}
-                                        <h2 className="text-md font-semibold mt-2 text-gray-700">Calculating change in weights and biases</h2>
-                                        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 sm:gap-12 flex-wrap">
+                                        <h2 className="hidden sm:block text-md font-semibold mt-2 text-gray-700">Calculating change in weights and biases</h2>
+                                        <div className={`${updatePart === "find" ? "flex" : "hidden"} sm:flex flex-col sm:flex-row items-center justify-center gap-8 sm:gap-12 sm:flex-wrap`}>
                                             <div className="flex flex-col items-center gap-2">
                                                 {dataset === "xor" ? (
                                                     <>
                                                         <p className="text-sm text-gray-600">dW = (1/4) × A<sub>prev</sub><sup>T</sup> · dZ — all 4 XOR patterns:</p>
                                                         <p className="text-xs text-gray-600 italic">*Gradients from Y=0 patterns and Y=1 patterns partially cancel, giving small but non-zero dW*</p>
-                                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                        <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                             {renderMatrix(
                                                                 transpose(aPrevIdx < 0 ? network.input : network.layers[aPrevIdx].A) ?? [],
                                                                 `A_prev.T`, "neurons × samples", aPrevId
@@ -1356,7 +1372,7 @@ const Explain = () => {
                                                     return (
                                                         <>
                                                             <p className="text-sm text-gray-600">dW = (1/m) &Sigma; A<sub>prev</sub><sup>T</sup> &middot; dZ averaged over all samples:</p>
-                                                            <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                            <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                                 <div className="flex flex-col gap-1 items-center">
                                                                     <p className="text-xs sm:text-sm text-gray-600 text-center mb-1">A_prev rows</p>
                                                                     {renderVector(aPrev[0], ``, "", undefined, aPrevId)}
@@ -1384,7 +1400,7 @@ const Explain = () => {
                                                 {dataset === "xor" ? (
                                                     <>
                                                         <p className="text-sm text-gray-600">Gradient of biases (dB) = (1/4) Σ dZ across all 4 patterns:</p>
-                                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                        <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                             <span className="text-sm sm:text-base mt-2 sm:mt-6 text-gray-600">(1/4)</span>
                                                             {renderMatrix(layer.dZ, `dZ`, "all samples", `dZ:${li}`)}
                                                             <span className="text-lg sm:text-2xl mt-2 sm:mt-6">=</span>
@@ -1395,9 +1411,9 @@ const Explain = () => {
                                                     const last = layer.dZ.length - 1;
                                                     return (
                                                         <>
-                                                            <p className="text-sm text-gray-600">Gradient of biases (dB) is the sum of dZ across samples:</p>
-                                                            <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
-                                                                <span className="text-lg sm:text-2xl mt-2 sm:mt-6">Σ</span>
+                                                            <p className="text-sm text-gray-600">dB = (1/m) &Sigma; dZ averaged over all samples:</p>
+                                                            <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
+                                                                <span className="text-lg sm:text-2xl mt-2 sm:mt-6 whitespace-nowrap">(1/m) Σ</span>
                                                                 <div className="flex flex-col gap-1 items-center">
                                                                     <p className="text-xs sm:text-sm text-gray-600 text-center mb-1">dZ rows</p>
                                                                     {renderVector(layer.dZ[0], ``, "", undefined, `dZ:${li}`)}
@@ -1415,20 +1431,18 @@ const Explain = () => {
                                         </div>
 
                                         {/* Weights Equation */}
-                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                        <div className={`${updatePart === "apply" ? "flex" : "hidden"} sm:flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center`}>
                                             {renderMatrix(layer.prevWeights, `Previous Weights`, "", `W:${li}`)}
-                                            <span className="text-lg sm:text-xxl mt-2 sm:mt-8">-</span>
-                                            <span className="text-xs sm:text-sm mt-2 sm:mt-8 text-gray-600"><strong className="text-lg sm:text-xl text-gray-600">η</strong> ×</span>
+                                            <span className="text-lg mt-2 sm:mt-8 text-gray-600 whitespace-nowrap">− <strong>η</strong> ×</span>
                                             {renderMatrix(layer.dW, `Change in Weights`, "dW (∇Weights)", `dW:${li}`)}
                                             <span className="text-lg sm:text-xl mt-2 sm:mt-8">=</span>
                                             {renderMatrix(layer.weights, `Current Weights`, "", `currentW:${li}`)}
                                         </div>
 
                                         {/* Biases Equation */}
-                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                        <div className={`${updatePart === "apply" ? "flex" : "hidden"} sm:flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center`}>
                                             {renderVector(layer.prevBias, `Previous Biases`, "", undefined, `B:${li}`)}
-                                            <span className="text-lg sm:text-xxl mt-2 sm:mt-8">-</span>
-                                            <span className="text-xs sm:text-sm mt-2 sm:mt-8 text-gray-600"><strong className="text-lg sm:text-xl text-gray-600">η</strong> ×</span>
+                                            <span className="text-lg mt-2 sm:mt-8 text-gray-600 whitespace-nowrap">− <strong>η</strong> ×</span>
                                             {renderVector(layer.db, `Change in Biases`, "dB (∇Biases)", undefined, `dB:${li}`)}
                                             <span className="text-lg sm:text-xl mt-2 sm:mt-8">=</span>
                                             {renderVector(layer.biases, `Current Biases`, "", undefined, `currentB:${li}`)}
@@ -1492,7 +1506,7 @@ const Explain = () => {
                                                     <>
                                                         <p className="text-sm text-gray-600">Calculate initial error (dZ) at the output:</p>
                                                         <p className="text-xs text-gray-600 italic">Training does this for every sample at once. This shows one.</p>
-                                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                        <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                             {renderVector(network.layers[outputLayerIndex].A[di], `Prediction`, "", undefined, `A:${outputLayerIndex}`)}
                                                             <span className="text-lg sm:text-2xl mt-2 sm:mt-6">-</span>
                                                             {renderVector(actual, `Actual`, "")}
@@ -1518,7 +1532,7 @@ const Explain = () => {
                                                         <p className="text-sm text-gray-600 italic">No backward calculation needed here — this is the input layer</p>
                                                     )}
                                                     <div className="flex flex-col items-center gap-2 flex-wrap justify-center">
-                                                        <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                        <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                             {renderVector(layer.dZ[di], `dZ`, "From the previous step", undefined, `dZ:${li}`)}
                                                             {(outputLayerIndex - index + 1) !== 0 ? <>
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">×</span>
@@ -1528,7 +1542,7 @@ const Explain = () => {
                                                             </> : null}
                                                         </div>
                                                         {(outputLayerIndex - index + 1) !== 0 ? (
-                                                            <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
+                                                            <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2 sm:flex-wrap justify-center">
                                                                 {renderMatrix(dA, `dA`, "∇ Activations")}
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">×</span>
                                                                 <div className="inline-block px-1 mx-1 text-center">
