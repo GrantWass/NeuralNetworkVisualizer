@@ -19,30 +19,6 @@ export function dot(a: number[], b: number[]): number {
   return sum;
 }
 
-// ─── Positional encoding ─────────────────────────────────────────────────────
-
-/** Sinusoidal positional encoding value for one position and one dimension. */
-export function positionalEncoding(pos: number, dim: number, dModel = 64): number {
-  const pair = Math.floor(dim / 2);
-  const angle = pos / Math.pow(10000, (2 * pair) / dModel);
-  return dim % 2 === 0 ? Math.sin(angle) : Math.cos(angle);
-}
-
-/** The full (positions × dModel) encoding matrix. */
-export function positionalMatrix(positions: number, dModel = 64): number[][] {
-  return Array.from({ length: positions }, (_, pos) =>
-    Array.from({ length: dModel }, (_, dim) => positionalEncoding(pos, dim, dModel)),
-  );
-}
-
-export function cosineSimilarity(a: number[], b: number[]): number {
-  const d = dot(a, b);
-  const na = Math.sqrt(dot(a, a));
-  const nb = Math.sqrt(dot(b, b));
-  if (na === 0 || nb === 0) return 0;
-  return d / (na * nb);
-}
-
 // ─── Head attention split ────────────────────────────────────────────────────
 
 export interface AttentionSplit {

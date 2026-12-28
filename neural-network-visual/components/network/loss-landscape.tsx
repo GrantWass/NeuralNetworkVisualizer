@@ -45,7 +45,7 @@ export function LossSlicePanel({
   const [preview, setPreview] = useState(connection.weight);
   const [applying, setApplying] = useState(false);
 
-  if (!slice) return null;
+  if (!slice) return <p className="text-xs text-gray-500">The loss can&rsquo;t be estimated for this weight right now.</p>;
 
   const W = 312;
   const H = 96;
@@ -88,11 +88,7 @@ export function LossSlicePanel({
   };
 
   return (
-    <div id="loss-slice" className="mt-3 pt-3 border-t border-gray-100">
-      <div className="flex items-center justify-between gap-2 mb-1">
-        <p className="text-[11px] font-semibold text-gray-500 uppercase tracking-wide">What if this weight changed?</p>
-        <span className="text-[11px] font-mono text-gray-500 tabular-nums">loss {fmtLoss(previewLoss)}</span>
-      </div>
+    <div id="loss-slice">
       <p className="text-xs text-gray-600 leading-snug mb-2">
         Loss as this one weight moves and the rest stay put. The green dot is the lowest point shown.
       </p>
@@ -133,7 +129,9 @@ export function LossSlicePanel({
       <div className="mt-2.5">
         <div className="flex items-center justify-between text-xs mb-1">
           <span className="text-gray-600">Test weight</span>
-          <span className="font-mono font-semibold text-gray-900 tabular-nums">{preview.toFixed(4)}</span>
+          <span className="font-mono tabular-nums text-gray-500">
+            <span className="font-semibold text-gray-900">{preview.toFixed(4)}</span> · loss {fmtLoss(previewLoss)}
+          </span>
         </div>
         <input
           type="range"

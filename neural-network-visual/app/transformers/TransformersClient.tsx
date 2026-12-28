@@ -5,7 +5,6 @@ import Link from "next/link";
 import { TransformerArchitectureViz, type VizExample } from "@/components/transformer/TransformerArchitectureViz";
 import { runGPT2Inference } from "@/lib/gpt2-live-inference";
 import { FaqSection } from "@/components/FaqSection";
-import { PositionalEncodingExplorer } from "@/components/transformer/PositionalEncodingExplorer";
 import { TRANSFORMER_FAQS } from "./faqs";
 import ContactInfo from "../contact";
 
@@ -373,7 +372,8 @@ export default function TransformersClient() {
                 <span>
                   <strong className="text-foreground">Embedding.</strong>{" "}
                     Each input token is converted to a dense vector
-                  (typically 768 or 1024 dimensions). A positional encoding is added so the model knows each token&apos;s position.
+                  (typically 768 or 1024 dimensions). A positional encoding is added because
+                  attention alone can&apos;t tell which word came first. GPT-2 learns these position vectors during training.
                 </span>
               </li>
               <li className="flex gap-3">
@@ -414,12 +414,6 @@ export default function TransformersClient() {
           </div>
           <BlockDiagram />
         </div>
-      </section>
-
-      {/* ── Positional encoding lab ── */}
-      <section className="space-y-4">
-        <h2 className="text-xl font-semibold">Positional Encoding: How Transformers Know Word Order</h2>
-        <PositionalEncodingExplorer />
       </section>
 
       {/* ── Transformer Architecture Diagram ── */}

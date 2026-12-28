@@ -22,6 +22,7 @@ import {
 import { Gloss } from "@/components/transformer/Gloss";
 import { EmbeddingExplorer } from "@/components/transformer/EmbeddingExplorer";
 import { QKVAttentionLab } from "@/components/transformer/QKVAttentionLab";
+import { LabDisclosure } from "@/components/LabDisclosure";
 import { HeadAttentionSplit } from "@/components/transformer/HeadAttentionSplit";
 import encDecTrace from "./enc_dec_trace.json";
 
@@ -585,12 +586,14 @@ function SectionMultiHead({ example, placeholder }: { example: TransformerExampl
                 );
               })}
             </div>
-            <HeadAttentionSplit
-              tokens={example.tokens}
-              matrices={example.multiHeadAttention}
-              headNumbers={headNumbers}
-              labels={annotations}
-            />
+            <LabDisclosure question="How do these four heads compare?">
+              <HeadAttentionSplit
+                tokens={example.tokens}
+                matrices={example.multiHeadAttention}
+                headNumbers={headNumbers}
+                labels={annotations}
+              />
+            </LabDisclosure>
           </>
         )}
       </section>

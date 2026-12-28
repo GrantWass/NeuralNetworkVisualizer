@@ -199,8 +199,8 @@ export function ActivationLab() {
   const [x, setX] = useState(-4);
 
   return (
-    <div id="activation-lab" className="bg-white rounded-xl border border-gray-200 shadow-sm overflow-hidden scroll-mt-20">
-      <div className="p-4 sm:p-5">
+    <div id="activation-lab" className="scroll-mt-20">
+      <div>
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           <ActivationChart side="A" activationKey={a} x={x} onSelect={setA} />
           <ActivationChart side="B" activationKey={b} x={x} onSelect={setB} />

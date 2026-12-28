@@ -10,6 +10,8 @@ interface WeightHistogramProps {
 const BIN_COUNT = 20;
 // Show at least [-1,1] so initialization is visible; expand if weights grow larger.
 const MIN_RANGE = 1.0;
+const LARGE_STD = 1.2;
+const SMALL_STD = 0.08;
 
 function collectWeights(network: NetworkState, layerFilter: number | null): number[] {
   const layers = network.layers;
@@ -23,6 +25,24 @@ function collectWeights(network: NetworkState, layerFilter: number | null): numb
     }
   }
   return out;
+}
+
+function standardDeviation(values: number[]): number {
+  if (values.length === 0) return 0;
+  const mean = values.reduce((s, v) => s + v, 0) / values.length;
+  return Math.sqrt(values.reduce((s, v) => s + (v - mean) ** 2, 0) / values.length);
+}
+
+/** Whether the weights as a whole have grown very large or are stuck near zero after training. */
+export function weightIssue(network: NetworkState | null): "large" | "small" | null {
+  if (!network?.initialized) return null;
+  const std = standardDeviation(collectWeights(network, null));
+  if (std > LARGE_STD) return "large";
+  // MNIST's 784 inputs start with small weights by design, so this check doesn't apply there
+  const weightedLayers = network.layers.filter((l) => l.weights?.length > 0).length;
+  const first = network.layers[0];
+  if (weightedLayers > 1 && std < SMALL_STD && first.size < 100 && (first.A?.length ?? 0) > 0) return "small";
+  return null;
 }
 
 export function WeightHistogram({ network }: WeightHistogramProps) {
@@ -67,9 +87,7 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
       binsArr[idx]++;
     }
     const mean = sum / weights.length;
-    let varSum = 0;
-    for (const w of weights) varSum += (w - mean) ** 2;
-    const std = Math.sqrt(varSum / weights.length);
+    const std = standardDeviation(weights);
     return {
       bins: binsArr,
       range: [lo, hi] as [number, number],
@@ -91,7 +109,6 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
     );
   }
 
-  const totalLayers = availableLayers.length;
   const filterLabel = filter === null ? "All layers" : `Layer ${filter + 1}`;
 
   return (
@@ -101,7 +118,7 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
         <span className="text-xs font-mono text-gray-500">{stats?.count} weights · {filterLabel}</span>
       </div>
       <p className="text-xs text-gray-500 mt-0.5">
-        Random initialization → trained distribution. Collapse or explosion is visible before the loss curve shows it.
+        How the weights are spread out. They start small and random, then usually widen as the network learns.
       </p>
 
       {/* Layer filter */}
@@ -180,13 +197,12 @@ export function WeightHistogram({ network }: WeightHistogramProps) {
         </div>
       )}
 
-      {/* MNIST's 784 inputs start with small weights by design, so this check doesn't apply there */}
-      {totalLayers > 1 && filter === null && stats && stats.std < 0.08 && network.layers[0].size < 100 && (network.layers[0].A?.length ?? 0) > 0 && (
+      {filter === null && weightIssue(network) === "small" && (
         <p className="text-xs text-amber-800 bg-amber-50 border border-amber-200 rounded px-2 py-1.5 mt-3">
           Most weights are still close to zero, so this network may be learning slowly. Try a larger learning rate or tanh.
         </p>
       )}
-      {stats && stats.std > 1.2 && (
+      {stats && stats.std > LARGE_STD && (
         <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-2 py-1.5 mt-3">
           Weights have exploded (std &gt; 1.2) — loss may diverge. Try a smaller learning rate.
         </p>

@@ -27,8 +27,8 @@ import DigitCanvas from "@/components/network/digit-canvas";
 import { DecisionBoundary } from "@/components/network/decision-boundary";
 import { RegressionChart } from "@/components/network/regression-chart";
 import { SampleVisual } from "@/components/network/sample-visual";
-import { WeightHistogram } from "@/components/network/weight-histogram";
-import { NeuronHealth } from "@/components/network/neuron-health";
+import { LabDisclosure } from "@/components/LabDisclosure";
+import { NetworkInternals } from "@/components/network/network-internals";
 import { LossSlicePanel } from "@/components/network/loss-landscape";
 import { SaliencyMap } from "@/components/network/saliency-map";
 
@@ -793,10 +793,9 @@ const Explain = () => {
                                 const pct = Math.min(1, Math.abs(w) / MAX);
                                 const isPos = w >= 0;
                                 const strength = Math.abs(w) < 0.1 ? "near-zero" : Math.abs(w) < 0.5 ? "weak" : Math.abs(w) < 1.5 ? "moderate" : "strong";
-                                const effect = isPos ? "amplifies" : "suppresses";
                                 return (
                                     <div className="mt-3 pt-3 border-t border-gray-100">
-                                        <p className="text-[11px] sm:text-[9px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Weight strength</p>
+                                        <p className="text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Weight strength</p>
                                         <div className="relative h-4 bg-gray-100 rounded-full overflow-hidden mb-1.5">
                                             <div className="absolute top-0 bottom-0 left-1/2 w-px bg-gray-300 z-10" />
                                             {isPos ? (
@@ -805,28 +804,15 @@ const Explain = () => {
                                                 <div className="absolute top-0 bottom-0 bg-orange-400 rounded-l-full" style={{ right: "50%", width: `${pct * 50}%` }} />
                                             )}
                                         </div>
-                                        <div className="flex justify-between text-[11px] sm:text-[9px] text-gray-500 mb-2">
+                                        <div className="flex justify-between text-[11px] sm:text-[10px] text-gray-500 mb-2">
                                             <span>−{MAX}</span><span>0</span><span>+{MAX}</span>
                                         </div>
                                         <p className="text-xs text-gray-500 leading-snug">
-                                            A <span className={`font-semibold ${isPos ? "text-indigo-600" : "text-orange-700"}`}>{strength} {isPos ? "positive" : "negative"}</span> weight — {effect} the signal from neuron {hoveredConnection.fromIndex + 1} as it flows to neuron {hoveredConnection.toIndex + 1}.
+                                            A <span className={`font-semibold ${isPos ? "text-indigo-600" : "text-orange-700"}`}>{strength} {isPos ? "positive" : "negative"}</span> weight: the more active neuron {hoveredConnection.fromIndex + 1} is, the more it pushes neuron {hoveredConnection.toIndex + 1} {isPos ? "up" : "down"}.
                                         </p>
                                     </div>
                                 );
                             })()}
-                            {hasTrained && network && (
-                                <LossSlicePanel
-                                    key={`${hoveredConnection.layerIndex}-${hoveredConnection.fromIndex}-${hoveredConnection.toIndex}-${hoveredConnection.weight}`}
-                                    connection={hoveredConnection}
-                                    network={network}
-                                    originalData={originalData}
-                                    dataset={dataset}
-                                    yMean={yMean}
-                                    yStd={yStd}
-                                    canApply={Boolean(sessionId)}
-                                    onApply={applyWeightFromSlice}
-                                />
-                            )}
                             {hasTrained && network && (() => {
                                 const li = hoveredConnection.layerIndex;
                                 const fromAct = li === 0
@@ -837,26 +823,41 @@ const Explain = () => {
                                 const contribution = fromAct !== undefined ? fromAct * hoveredConnection.weight : undefined;
                                 return (
                                     <div className="mt-3 pt-3 border-t border-gray-100">
-                                        <p className="text-[11px] sm:text-[9px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Signal this step</p>
+                                        <p className="text-[11px] sm:text-[10px] font-semibold text-gray-500 uppercase tracking-wide mb-2">Signal this step</p>
                                         <div className="flex items-center gap-2 text-center">
-                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">From (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{fromAct?.toFixed(3) ?? "—"}</p></div>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[10px] text-gray-500">From (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{fromAct?.toFixed(3) ?? "—"}</p></div>
                                             <span className="text-gray-500 text-xs">×</span>
-                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">Weight</p><p className="font-mono text-sm font-semibold text-gray-800">{hoveredConnection.weight.toFixed(3)}</p></div>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[10px] text-gray-500">Weight</p><p className="font-mono text-sm font-semibold text-gray-800">{hoveredConnection.weight.toFixed(3)}</p></div>
                                             <span className="text-gray-500 text-xs">=</span>
-                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">Contribution</p><p className={`font-mono text-sm font-semibold ${contribution !== undefined && contribution > 0 ? "text-indigo-600" : "text-orange-700"}`}>{contribution?.toFixed(3) ?? "—"}</p></div>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[10px] text-gray-500">Contribution</p><p className={`font-mono text-sm font-semibold ${contribution !== undefined && contribution > 0 ? "text-indigo-600" : "text-orange-700"}`}>{contribution?.toFixed(3) ?? "—"}</p></div>
                                             <span className="text-gray-500 text-xs">→</span>
-                                            <div className="flex-1"><p className="text-[11px] sm:text-[9px] text-gray-500">To (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{toAct?.toFixed(3) ?? "—"}</p></div>
+                                            <div className="flex-1"><p className="text-[11px] sm:text-[10px] text-gray-500">To (A)</p><p className="font-mono text-sm font-semibold text-gray-800">{toAct?.toFixed(3) ?? "—"}</p></div>
                                         </div>
                                         {gradient !== undefined && (
                                             <div className="mt-2 flex items-center gap-2">
-                                                <p className="text-[11px] sm:text-[9px] text-gray-500 uppercase tracking-wide">Last dW</p>
+                                                <p className="text-[11px] sm:text-[10px] text-gray-500 uppercase tracking-wide">Last gradient</p>
                                                 <p className={`font-mono text-xs font-semibold ${Math.abs(gradient) < 1e-4 ? "text-red-600" : Math.abs(gradient) > 0.3 ? "text-orange-700" : "text-teal-700"}`}>{gradient.toFixed(5)}</p>
-                                                <p className="text-[11px] sm:text-[9px] text-gray-500">{Math.abs(gradient) < 1e-4 ? "vanishing" : Math.abs(gradient) > 0.3 ? "large" : "healthy"}</p>
+                                                <p className="text-[11px] sm:text-[10px] text-gray-500">{Math.abs(gradient) < 1e-4 ? "vanishing" : Math.abs(gradient) > 0.3 ? "large" : "healthy"}</p>
                                             </div>
                                         )}
                                     </div>
                                 );
                             })()}
+                            {hasTrained && network && (
+                                <LabDisclosure compact question="What if this weight changed?">
+                                    <LossSlicePanel
+                                        key={`${hoveredConnection.layerIndex}-${hoveredConnection.fromIndex}-${hoveredConnection.toIndex}-${hoveredConnection.weight}`}
+                                        connection={hoveredConnection}
+                                        network={network}
+                                        originalData={originalData}
+                                        dataset={dataset}
+                                        yMean={yMean}
+                                        yStd={yStd}
+                                        canApply={Boolean(sessionId)}
+                                        onApply={applyWeightFromSlice}
+                                    />
+                                </LabDisclosure>
+                            )}
                         </>
                     ) : hoveredNode && network ? (
                         <>
@@ -1099,7 +1100,9 @@ const Explain = () => {
                                             </div>
                                         );
                                     })}
-                                    <SaliencyMap />
+                                    <LabDisclosure compact question="Why this answer?">
+                                        <SaliencyMap />
+                                    </LabDisclosure>
                                 </div>
                             ) : (
                                 <div className="flex items-center justify-center h-full min-h-[60px]">
@@ -1666,11 +1669,7 @@ const Explain = () => {
                 </div>
             </div>
 
-            {/* Weight Distribution + Neuron Activity — both live */}
-            <div className="mt-3 mx-2 grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-4">
-                <WeightHistogram network={network} />
-                <NeuronHealth network={network} />
-            </div>
+            <NetworkInternals network={network} />
 
             {/* Explanation panel */}
             <div className="mt-4 sm:mt-6 mx-2 bg-white border border-gray-200 rounded-lg p-4 text-sm text-gray-700">

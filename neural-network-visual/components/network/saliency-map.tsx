@@ -16,19 +16,16 @@ export function SaliencyMap() {
     [network, drawnDigitPixels, predicted],
   );
 
-  if (predicted === null || !drawnDigitPixels || !importance) return null;
-  const peak = peakMagnitude(importance);
-  if (peak < 1e-6) return null;
+  const peak = importance ? peakMagnitude(importance) : 0;
+  if (!importance || peak < 1e-6) {
+    return <p className="text-xs text-gray-500">No single stroke changed this answer.</p>;
+  }
 
   return (
-    <div id="saliency-map" className="mt-3 pt-3 border-t border-gray-100">
-      <p className="text-xs font-semibold text-gray-700">Which strokes mattered?</p>
-      <p className="mt-0.5 text-xs text-gray-500 leading-snug">
-        Each spot is erased in turn to see how the network&rsquo;s confidence in {predicted} changes.
-      </p>
+    <div id="saliency-map" className="flex items-center gap-3">
       <svg
         viewBox="0 0 28 28"
-        className="mx-auto mt-2 w-full max-w-[180px] h-auto rounded-lg border border-gray-200 bg-white"
+        className="h-auto w-32 shrink-0 rounded-lg border border-gray-200 bg-white"
         shapeRendering="crispEdges"
         role="img"
         aria-label={`Your drawing, colored by effect on the prediction. Blue strokes helped the network choose ${predicted}; orange strokes made it less sure.`}
@@ -42,15 +39,16 @@ export function SaliencyMap() {
           );
         })}
       </svg>
-      <div className="mt-2 flex flex-wrap justify-center gap-x-3 gap-y-1 text-[11px] text-gray-600">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[3px] bg-indigo-600" />
-          helped it say {predicted}
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3 w-3 rounded-[3px] bg-orange-600" />
-          made it less sure
-        </span>
+      <div className="min-w-0 space-y-2 text-xs leading-snug text-gray-600">
+        <p>We erased each spot in turn to see if the network got more or less sure about {predicted}.</p>
+        <p className="flex items-center gap-1.5">
+          <span className="h-3 w-3 shrink-0 rounded-[3px] bg-indigo-600" />
+          pointed to {predicted}
+        </p>
+        <p className="flex items-center gap-1.5">
+          <span className="h-3 w-3 shrink-0 rounded-[3px] bg-orange-600" />
+          pointed away from {predicted}
+        </p>
       </div>
     </div>
   );

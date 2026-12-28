@@ -9,6 +9,7 @@ import Explain from "@/components/network/explain";
 import Walkthrough from "@/components/network/walkthrough";
 import { JsonLd } from "@/components/JsonLd";
 import { FaqSection, type FaqItem } from "@/components/FaqSection";
+import { LabDisclosure } from "@/components/LabDisclosure";
 import { ActivationLab } from "@/components/network/activation-lab";
 import ContactInfo from "./contact";
 import {
@@ -378,19 +379,6 @@ export default function NeuralNetworkViz() {
       <Graph />
       <Explain />
 
-      <section className="mt-10 space-y-3" aria-labelledby="activation-lab-heading">
-        <h2 id="activation-lab-heading" className="text-2xl font-semibold tracking-tight">
-          Compare Activation Functions
-        </h2>
-        <p className="max-w-2xl text-muted-foreground leading-relaxed">
-          The activation function decides what a neuron passes on, and its slope decides how much the
-          neuron can learn. Drag the input to see where each function goes flat and learning stalls.
-        </p>
-        <div className="pt-1">
-          <ActivationLab />
-        </div>
-      </section>
-
       <section
         className="mt-10 w-full space-y-4 border-t border-border pt-6"
         aria-labelledby="simulator-guide"
@@ -456,7 +444,18 @@ export default function NeuralNetworkViz() {
 
           if (block.type === "ul") {
             if (isActivationFnList(block.items)) {
-              return <ActivationChips key={index} items={block.items} />;
+              return (
+                <div key={index} className="space-y-3">
+                  <ActivationChips items={block.items} />
+                  <LabDisclosure question="How do activation functions compare?">
+                    <p className="mb-4 max-w-2xl text-sm leading-relaxed text-gray-600">
+                      A function&rsquo;s slope decides how much the neuron can learn. Drag the input to see where
+                      each one goes flat and learning stalls.
+                    </p>
+                    <ActivationLab />
+                  </LabDisclosure>
+                </div>
+              );
             }
             return (
               <ul key={index} className="list-disc pl-5 space-y-0.5 text-muted-foreground">

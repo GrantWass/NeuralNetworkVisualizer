@@ -1,6 +1,6 @@
 # Feature Ideas
 
-Ideas from the audit. Built so far: decision boundary, weight histogram, loss landscape slice (click a connection), activation comparator, dead-neuron heatmap and MNIST "Which strokes mattered?" map on /; positional encoding explorer on /transformers; query/key lab and per-head attention split on /attention. Tests are in `tests/labs.test.ts`.
+Ideas from the audit. Built so far: decision boundary, weight histogram, loss landscape slice (click a connection), activation comparator, dead-neuron heatmap and MNIST "Why this answer?" stroke map on /; query/key lab and per-head attention split on /attention. Tests are in `tests/labs.test.ts`. Every lab except the query/key one sits behind a closed `LabDisclosure` row titled with the question it answers, so the main lesson stays uncluttered; new optional labs should do the same.
 
 Still open below.
 
@@ -33,8 +33,8 @@ The `@xenova/transformers` inference code is already written but commented out. 
 ### Head Specialization Chart — built as stacked bars
 Overlapping radar shapes were hard to read, so this shipped as one bar per head. Original idea: For each attention head, compute 5 behavioral metrics from the attention matrix: diagonal dominance (self-attention), forward bias, backward bias, sparsity (how peaked the distribution is), and CLS token focus. Render as a radar/spider chart per head. Instead of just naming heads, users get a visual fingerprint they can compare across examples.
 
-### Positional Encoding Visualizer — built
-Render the sinusoidal position encoding matrix as a heatmap (position × dimension). Two draggable sliders select positions A and B; compute their cosine similarity and highlight both rows. Users discover the periodicity and distance properties by touching the matrix rather than reading the formula.
+### Positional Encoding Visualizer — tried, dropped
+It split the transformer overview in two and showed fixed sine patterns, while the GPT-2 model on that page learns its positions. One sentence covers it now. Original idea: Render the sinusoidal position encoding matrix as a heatmap (position × dimension). Two draggable sliders select positions A and B; compute their cosine similarity and highlight both rows. Users discover the periodicity and distance properties by touching the matrix rather than reading the formula.
 
 ### QKV "Matching Game" — Intuition Builder — built
 Simplified widget: 5 abstract "query" tokens and 5 "key" tokens shown as colored bar vectors. User drags to adjust their dot-product similarity and watches softmax weights update live. A temperature slider shows how sharpness affects the distribution. The math becomes a consequence of what the user feels, not a prerequisite.

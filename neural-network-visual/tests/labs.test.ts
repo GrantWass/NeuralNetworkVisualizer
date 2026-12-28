@@ -3,10 +3,7 @@ import { test } from "node:test";
 import { ACTIVATIONS, derivative, getActivation, slopeAt, slopeNote } from "../lib/activation";
 import {
   attentionSplit,
-  cosineSimilarity,
   dot,
-  positionalEncoding,
-  positionalMatrix,
   softmax,
 } from "../lib/transformerLabs";
 import { computeInkImportance, peakMagnitude } from "../lib/saliency";
@@ -14,6 +11,7 @@ import { NeuronLayer } from "../components/network/static/types";
 import type { NetworkState } from "../components/network/static/types";
 import { computeLossSlice, localLoss } from "../components/network/lib/lossLandscape";
 import { computeLayerHealth } from "../components/network/neuron-health";
+import { internalsWarning } from "../components/network/network-internals";
 
 const close = (a: number, b: number, eps = 1e-6) =>
   assert.ok(Math.abs(a - b) < eps, `expected ${a} to be close to ${b}`);
@@ -44,32 +42,6 @@ test("slope notes match the slope, including at ReLU's kink", () => {
   assert.match(slopeNote(getActivation("sigmoid"), 6), /flat/);
   assert.match(slopeNote(getActivation("sigmoid"), 0), /steepest/);
   assert.match(slopeNote(getActivation("linear"), 2), /Full-strength/);
-});
-
-// ─── Positional encoding ─────────────────────────────────────────────────────
-
-test("sinusoidal positional encoding alternates sin and cos", () => {
-  close(positionalEncoding(0, 0), 0);
-  close(positionalEncoding(0, 1), 1);
-  close(positionalEncoding(1, 0), Math.sin(1));
-  close(positionalEncoding(1, 1), Math.cos(1));
-  close(positionalEncoding(3, 2), Math.sin(3 / 10000 ** (2 / 64)));
-  const matrix = positionalMatrix(4, 64);
-  assert.equal(matrix.length, 4);
-  assert.equal(matrix[0].length, 64);
-  for (const row of matrix) for (const v of row) assert.ok(v >= -1 && v <= 1);
-});
-
-test("similarity depends only on the gap between positions", () => {
-  const vec = (pos: number) =>
-    Array.from({ length: 64 }, (_, d) => positionalEncoding(pos, d, 64));
-  const gap3a = cosineSimilarity(vec(2), vec(5));
-  const gap3b = cosineSimilarity(vec(10), vec(13));
-  close(gap3a, gap3b, 1e-9);
-  const gap1 = cosineSimilarity(vec(2), vec(3));
-  const gap10 = cosineSimilarity(vec(2), vec(12));
-  assert.ok(gap1 > gap10, "nearby positions should be more similar than distant ones");
-  assert.ok(Math.abs(gap1) <= 1 + 1e-9);
 });
 
 // ─── QKV and softmax ─────────────────────────────────────────────────────────
@@ -243,6 +215,21 @@ test("neuron health skips other activations and untrained models", () => {
   assert.deepEqual(computeLayerHealth(healthNetwork([[0.5, 0]], "tanh")), []);
   assert.deepEqual(computeLayerHealth(null), []);
   assert.deepEqual(computeLayerHealth({ input: [], layers: [], initialized: false }), []);
+});
+
+test("the closed internals row warns about dead neurons and extreme weights only", () => {
+  const withWeights = (samples: number[][], w: number) => {
+    const net = healthNetwork(samples);
+    net.layers[0].weights = [[w, -w], [-w, w]];
+    net.layers[1].weights = [[w], [-w]];
+    return net;
+  };
+  const firing = [[0.5, 0.2], [0.1, 0]];
+  assert.equal(internalsWarning(withWeights(firing, 0.5)), null);
+  assert.equal(internalsWarning(withWeights([[0.5, 0], [0.1, 0]], 0.5)), "1 dead neuron");
+  assert.equal(internalsWarning(withWeights([[0, 0]], 3)), "2 dead neurons, very large weights");
+  assert.equal(internalsWarning(withWeights(firing, 0.01)), "weights near zero");
+  assert.equal(internalsWarning(null), null);
 });
 
 // ─── Saliency ────────────────────────────────────────────────────────────────

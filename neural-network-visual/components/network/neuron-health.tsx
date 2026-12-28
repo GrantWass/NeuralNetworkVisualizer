@@ -38,7 +38,7 @@ function cellStyle(rate: number) {
   const mix = (from: number, to: number) => Math.round(from + (to - from) * rate);
   return {
     background: `rgb(${mix(238, 67)},${mix(242, 56)},${mix(255, 202)})`,
-    color: rate > 0.45 ? "#ffffff" : "#312e81",
+    color: rate > 0.65 ? "#ffffff" : "#1e1b4b",
     borderColor: "transparent",
   };
 }
