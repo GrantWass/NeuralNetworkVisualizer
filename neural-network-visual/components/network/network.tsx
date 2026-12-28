@@ -1,3 +1,4 @@
+import type { StepFocus } from "@/lib/mathSteps";
 import React from "react";
 import { NetworkState, HoveredConnection, HoveredNode } from "@/components/network/static/types";
 import { DATASET_INPUT_FEATURES, DATASET_INPUT_FEATURES_SHORT } from "@/components/network/static/constants";
@@ -26,7 +27,7 @@ interface NetworkSVGProps {
   original?: number[];
   flashConnections?: FlashConnection[];
   flashKey?: number;
-  stepLayerHighlight?: number | null;
+  stepFocus?: StepFocus | null;
   yMean?: number | null;
   yStd?: number | null;
   drawnPixels?: number[] | null;
@@ -119,11 +120,11 @@ const MnistConnections: React.FC<{
   layerSpacing: number;
   SHIFT: number;
   hiddenSize: number;
-  stepLayerHighlight?: number | null;
-}> = ({ inputWeights, inputCx, SVGWIDTH, SVGHEIGHT, layerSpacing, SHIFT, hiddenSize, stepLayerHighlight }) => {
+  stepFocus?: StepFocus | null;
+}> = ({ inputWeights, inputCx, SVGWIDTH, SVGHEIGHT, layerSpacing, SHIFT, hiddenSize, stepFocus }) => {
   const gridRight = inputCx; // right edge of grid is flush with input column
-  const inStepMode = stepLayerHighlight !== null && stepLayerHighlight !== undefined;
-  const isActive = !inStepMode || stepLayerHighlight === 0 || stepLayerHighlight === 1;
+  const inStepMode = Boolean(stepFocus);
+  const isActive = !inStepMode || stepFocus?.weights === 0;
 
   return (
     <>
@@ -162,7 +163,7 @@ const ConnectionLines = React.memo(function ConnectionLines({
   onClick,
   flashConnections = [],
   flashKey = 0,
-  stepLayerHighlight,
+  stepFocus,
   dataset,
 }: {
   network: NetworkState;
@@ -171,11 +172,11 @@ const ConnectionLines = React.memo(function ConnectionLines({
   onClick: (hovered: HoveredConnection | null) => void;
   flashConnections?: FlashConnection[];
   flashKey?: number;
-  stepLayerHighlight?: number | null;
+  stepFocus?: StepFocus | null;
   dataset?: string;
 }) {
   const { layerSpacing, SHIFT } = computeLayout(SVGWIDTH, network.layers.length);
-  const inStepMode = stepLayerHighlight !== null && stepLayerHighlight !== undefined;
+  const inStepMode = Boolean(stepFocus);
 
   return (
     <>
@@ -190,8 +191,8 @@ const ConnectionLines = React.memo(function ConnectionLines({
             const toX = next ? (li + 2) * layerSpacing + SHIFT : fromX;
             const toY = next ? nodeY(ti, next.size, SVGHEIGHT) : fromY;
 
-            // Dim connection if in step mode and not connected to highlighted layer
-            const isActiveConn = !inStepMode || li === stepLayerHighlight || li + 1 === stepLayerHighlight;
+            // Dim every connection the current math step does not use
+            const isActiveConn = !inStepMode || li === stepFocus?.weights;
             const connOpacity = inStepMode ? (isActiveConn ? 1 : 0.08) : 1;
 
             // Check if this connection is in the flash list
@@ -259,11 +260,11 @@ const NodeCircles: React.FC<{
   sampleIndex?: number;
   original?: number[];
   onNodeClick: (hovered: HoveredNode | null) => void;
-  stepLayerHighlight?: number | null;
+  stepFocus?: StepFocus | null;
   yMean?: number | null;
   yStd?: number | null;
   drawnDigitPresent?: boolean;
-}> = ({ network, SVGWIDTH, SVGHEIGHT, dataset, sampleIndex, original, onNodeClick, stepLayerHighlight, yMean, yStd, drawnDigitPresent = false }) => {
+}> = ({ network, SVGWIDTH, SVGHEIGHT, dataset, sampleIndex, original, onNodeClick, stepFocus, yMean, yStd, drawnDigitPresent = false }) => {
   const { layerSpacing, SHIFT } = computeLayout(SVGWIDTH, network.layers.length);
   const fontSize = fontSizeForWidth(SVGWIDTH);
   const features = featureList(dataset, SVGWIDTH);
@@ -272,7 +273,7 @@ const NodeCircles: React.FC<{
   const compact = isCompact(SVGWIDTH);
   const nodeRadius = isMnistDataset ? 5 + SVGWIDTH / 180 : compact ? 9 : 10 + SVGWIDTH / 100;
   const INPUTLABELOFFSET = compact ? 50 : SVGWIDTH / 10 + 10;
-  const inStepMode = stepLayerHighlight !== null && stepLayerHighlight !== undefined;
+  const inStepMode = Boolean(stepFocus);
 
   return (
     <>
@@ -280,7 +281,7 @@ const NodeCircles: React.FC<{
         const total = layer.size;
         const isInput = li === 0;
         const isOutput = li === network.layers.length - 1;
-        const isActiveLayer = !inStepMode || li === stepLayerHighlight || li === stepLayerHighlight + 1;
+        const isActiveLayer = !inStepMode || stepFocus?.columns.includes(li);
         const layerOpacity = inStepMode ? (isActiveLayer ? 1 : 0.15) : 1;
 
         // For MNIST, skip rendering the 784 input nodes — shown as pixel grid instead
@@ -302,6 +303,9 @@ const NodeCircles: React.FC<{
 
           return (
             <g key={`node-${li}-${ni}`} opacity={layerOpacity}>
+              {li === stepFocus?.target && (
+                <circle cx={cx} cy={cy} r={r + 5} fill="none" stroke="#6366f1" strokeWidth={3} strokeOpacity={0.7} />
+              )}
               <circle cx={cx} cy={cy} r={r} fill={fill} stroke={stroke} strokeWidth={2} />
               <circle
                 cx={cx}
@@ -474,7 +478,7 @@ export const Network: React.FC<NetworkSVGProps> = ({
   original,
   flashConnections = [],
   flashKey = 0,
-  stepLayerHighlight,
+  stepFocus,
   yMean,
   yStd,
   drawnPixels,
@@ -503,7 +507,7 @@ export const Network: React.FC<NetworkSVGProps> = ({
         onClick={setHoveredConnection}
         flashConnections={flashConnections}
         flashKey={flashKey}
-        stepLayerHighlight={stepLayerHighlight}
+        stepFocus={stepFocus}
         dataset={dataset}
       />
       {isMnist && (
@@ -519,7 +523,7 @@ export const Network: React.FC<NetworkSVGProps> = ({
               layerSpacing={layerSpacing}
               SHIFT={SHIFT}
               hiddenSize={network.layers[1].size}
-              stepLayerHighlight={stepLayerHighlight}
+              stepFocus={stepFocus}
             />
           )}
         </>
@@ -532,7 +536,7 @@ export const Network: React.FC<NetworkSVGProps> = ({
         sampleIndex={sampleIndex}
         original={original}
         onNodeClick={setHoveredNode}
-        stepLayerHighlight={stepLayerHighlight}
+        stepFocus={stepFocus}
         yMean={yMean}
         yStd={yStd}
         drawnDigitPresent={drawnPixels != null && drawnPixels.length === 784}

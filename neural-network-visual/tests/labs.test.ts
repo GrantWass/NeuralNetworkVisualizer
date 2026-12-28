@@ -6,6 +6,7 @@ import {
   dot,
   softmax,
 } from "../lib/transformerLabs";
+import { stepFocus, stepForValue } from "../lib/mathSteps";
 import { computeInkImportance, peakMagnitude } from "../lib/saliency";
 import { NeuronLayer } from "../components/network/static/types";
 import type { NetworkState } from "../components/network/static/types";
@@ -253,4 +254,29 @@ test("ink importance credits helpful ink, blames harmful ink and ignores blank p
   assert.equal(importance[BLANK], 0);
   assert.ok(peakMagnitude(importance) > 0);
   assert.equal(computeInkImportance(net, new Array(10).fill(0), 3), null);
+});
+
+// ─── Math steps ──────────────────────────────────────────────────────────────
+
+test("jumping to a traced value opens the step that shows it", () => {
+  // Three weight layers: hidden 0, hidden 1, output 2
+  assert.equal(stepForValue("forward", "W:1", 3), 1);
+  assert.equal(stepForValue("forward", "input", 3), 0);
+  assert.equal(stepForValue("calculation", "dZ:2", 3), 0);
+  assert.equal(stepForValue("calculation", "dZ:0", 3), 2);
+  assert.equal(stepForValue("calculation", "W:2", 3), 1);
+  assert.equal(stepForValue("backward", "dW:2", 3), 0);
+  assert.equal(stepForValue("backward", "A:1", 3), 0);
+  assert.equal(stepForValue("backward", "input", 3), 2);
+});
+
+test("each math step points at the layer it works on", () => {
+  // Input (0), hidden (1), hidden (2), output (3)
+  assert.deepEqual(stepFocus("forward", 0, 3), { weights: 0, columns: [0, 1], target: 1 });
+  assert.deepEqual(stepFocus("forward", 2, 3), { weights: 2, columns: [2, 3], target: 3 });
+  assert.deepEqual(stepFocus("calculation", 0, 3), { weights: null, columns: [3], target: 3 });
+  assert.deepEqual(stepFocus("calculation", 1, 3), { weights: 2, columns: [2, 3], target: 2 });
+  assert.deepEqual(stepFocus("calculation", 2, 3), { weights: 1, columns: [1, 2], target: 1 });
+  assert.deepEqual(stepFocus("backward", 0, 3), { weights: 2, columns: [2, 3], target: null });
+  assert.deepEqual(stepFocus("backward", 2, 3), { weights: 0, columns: [0, 1], target: null });
 });

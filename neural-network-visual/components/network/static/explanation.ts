@@ -3,10 +3,10 @@ import { NetworkState } from "./types";
 const getTrendComment = (loss: number, prevLoss: number, epoch: number): string => {
   if (epoch <= 1 || prevLoss === 0) return "";
   const pct = ((prevLoss - loss) / prevLoss) * 100;
-  if (pct > 10) return " Loss dropped sharply this cycle — the network is learning quickly and the current settings are working well.";
+  if (pct > 10) return " Loss dropped sharply this epoch — the network is learning quickly and the current settings are working well.";
   if (pct > 2) return " Loss is steadily decreasing — training is still making healthy progress, so keep going.";
   if (pct >= -1) return " Loss is still improving, but more slowly — the model may be nearing a flatter part of the curve, so keep training or try a small learning-rate tweak.";
-  return " Loss increased this cycle — the learning rate may be a little too aggressive, causing the weights to overshoot before settling.";
+  return " Loss increased this epoch — the learning rate may be a little too aggressive, causing the weights to overshoot before settling.";
 };
 
 export const getExplanationText = (
@@ -72,7 +72,7 @@ This is a much harder problem than iris or XOR — 784 inputs feed into the netw
 
 **Architecture:** ${inputLayer?.weights?.length ?? 4} inputs → ${archDesc} → ${outputLayer?.weights?.[0]?.length ?? 3} outputs (${totalParams} learnable parameters total).
 
-**What to expect:** When you click Train, the network will see all 150 flower samples, compute predictions, measure how wrong it was (cross-entropy loss), then adjust every weight by a small amount in the direction that reduces the error. After enough cycles, it should learn to separate the three species reliably. Random guessing would give ~33% accuracy — anything above that means the network is finding real patterns.`;
+**What to expect:** When you click Train, the network will see all 150 flower samples, compute predictions, measure how wrong it was (cross-entropy loss), then adjust every weight by a small amount in the direction that reduces the error. After enough epochs, it should learn to separate the three species reliably. Random guessing would give ~33% accuracy — anything above that means the network is finding real patterns.`;
     }
     if (dataset === "auto_mpg") {
       return `Your network is ready. Weights have been randomly initialized — at this point, MPG predictions are essentially random.
@@ -86,14 +86,14 @@ This is a much harder problem than iris or XOR — 784 inputs feed into the netw
 
 **Architecture:** 784 inputs → ${archDesc} → 10 outputs (${totalParams} learnable parameters total).
 
-**What to expect:** Each training cycle passes through the full dataset and adjusts weights using cross-entropy loss. Early cycles will push accuracy well above the 10% random baseline as the network starts to distinguish basic digit shapes. Watch for accuracy above 80%+ with a well-tuned architecture — the default [12, 10] hidden layers is a starting point; larger hidden layers improve capacity significantly.`;
+**What to expect:** Each epoch passes through the full dataset and adjusts weights using cross-entropy loss. Early epochs will push accuracy well above the 10% random baseline as the network starts to distinguish basic digit shapes. Watch for accuracy above 80%+ with a well-tuned architecture — the default [12, 10] hidden layers is a starting point; larger hidden layers improve capacity significantly.`;
     }
     if (dataset === "xor") {
       return `Your network is ready. Weights have been randomly initialized — at this point, outputs are near 0.5 (maximum uncertainty).
 
 **Architecture:** 2 inputs → ${archDesc} → 1 output (${totalParams} learnable parameters total).
 
-**What to expect:** XOR has only 4 training patterns, so each cycle passes through all of them. The network needs to learn a non-linear decision boundary — with a learning rate around 0.3 and sigmoid activations, it should converge to 100% accuracy within 50–200 cycles. If it gets stuck at 75% (3 of 4 correct), re-initialize — random weight initialization can land near a saddle point that's hard to escape.`;
+**What to expect:** XOR has only 4 training patterns, so each epoch passes through all of them. The network needs to learn a non-linear decision boundary — with a learning rate around 0.3 and sigmoid activations, it should converge to 100% accuracy within 50–200 epochs. If it gets stuck at 75% (3 of 4 correct), re-initialize — random weight initialization can land near a saddle point that's hard to escape.`;
     }
   }
 
@@ -109,14 +109,14 @@ This is a much harder problem than iris or XOR — 784 inputs feed into the netw
     else if (metric >= 50) progressComment = `At ${pct}%, your model is doing better than random (which would give ~33%), but there's still significant room for improvement. It's learned some structure but hasn't fully separated the classes.`;
     else progressComment = `At ${pct}%, your model is barely above random guessing (~33%). The weights haven't found a useful representation yet — keep training or try adjusting the learning rate.`;
 
-    return `**After ${epoch} training cycle${epoch === 1 ? "" : "s"}**
+    return `**After ${epoch} epoch${epoch === 1 ? "" : "s"}**
 
 ${progressComment}${trend}
 
 **Loss (cross-entropy): ${loss.toFixed(4)}**
 Cross-entropy measures how confident and correct the predictions are. A loss of 0 would mean perfect certainty on every sample. Values above 1 suggest the network is frequently wrong or unsure; below 0.3 is generally good for this dataset.
 
-**What to try:** ${metric >= 90 ? "Your model is performing well. Initialize again with a different learning rate and compare the loss curves, or open the Forward Pass tab to see the math behind a prediction." : metric >= 60 ? "Keep running training cycles and watch the loss curve. If it plateaus, try a learning rate of 0.05–0.15." : "Run more cycles — the model is still in the early stages of learning. If loss isn't decreasing after 20+ cycles, try adjusting the learning rate."}`;
+**What to try:** ${metric >= 90 ? "Your model is performing well. Initialize again with a different learning rate and compare the loss curves, or open the Forward Pass tab to see the math behind a prediction." : metric >= 60 ? "Keep training and watch the loss curve. If it plateaus, try a learning rate of 0.05–0.15." : "Run more epochs — the model is still in the early stages of learning. If loss isn't decreasing after 20+ epochs, try adjusting the learning rate."}`;
   }
 
   if (dataset === "auto_mpg") {
@@ -126,7 +126,7 @@ Cross-entropy measures how confident and correct the predictions are. A loss of 
     else if (metric < 8) progressComment = `Your mean absolute error is ${metric.toFixed(2)} MPG — the model has a sense of the relationship between car specs and efficiency, but predictions can be significantly off. Keep training.`;
     else progressComment = `Your mean absolute error is ${metric.toFixed(2)} MPG — still quite high. A naive model that always predicts the mean MPG would have MAE around 6–7, so the network is only slightly better than that baseline. More training or a different learning rate may help.`;
 
-    return `**After ${epoch} training cycle${epoch === 1 ? "" : "s"}**
+    return `**After ${epoch} epoch${epoch === 1 ? "" : "s"}**
 
 ${progressComment}${trend}
 
@@ -144,7 +144,7 @@ Mean squared error penalizes large errors more than small ones (because errors a
     else if (metric >= 50) progressComment = `Your model gets ${correct} out of 4 XOR patterns right — same as random guessing. The weights haven't found the right non-linear structure yet.`;
     else progressComment = `Your model is getting fewer than half the patterns right. This can happen early in training or if the learning rate is causing weights to oscillate.`;
 
-    return `**After ${epoch} training cycle${epoch === 1 ? "" : "s"}**
+    return `**After ${epoch} epoch${epoch === 1 ? "" : "s"}**
 
 ${progressComment}${trend}
 
@@ -163,16 +163,16 @@ Binary cross-entropy measures how far each sigmoid output is from the true 0 or 
     else if (metric >= 85) progressComment = `At ${metric.toFixed(1)}%, your model is correctly identifying the vast majority of handwritten digits. The network has learned strong representations of digit shapes.`;
     else if (metric >= 70) progressComment = `At ${metric.toFixed(1)}%, the model is solidly above random (10%) and has learned useful digit features, but confusions remain — common ones are 4/9, 3/8, and 1/7.`;
     else if (metric >= 40) progressComment = `At ${metric.toFixed(1)}%, the model is learning but still making many errors. It has found some digit structure but hasn't fully separated the 10 classes.`;
-    else progressComment = `At ${metric.toFixed(1)}%, the model is only slightly above the 10% random baseline. Keep training — early cycles can be slow as the network first adjusts its initial random weights.`;
+    else progressComment = `At ${metric.toFixed(1)}%, the model is only slightly above the 10% random baseline. Keep training — early epochs can be slow as the network first adjusts its initial random weights.`;
 
-    return `**After ${epoch} training cycle${epoch === 1 ? "" : "s"}**
+    return `**After ${epoch} epoch${epoch === 1 ? "" : "s"}**
 
 ${progressComment}${trend}
 
 **Loss (cross-entropy): ${loss.toFixed(4)}**
 Cross-entropy measures how confident and correct the softmax predictions are across all 10 digit classes. Lower is better — values below 0.3 indicate the network is consistently making high-confidence correct predictions.
 
-**What to try:** ${metric >= 90 ? "The model is performing well. Try increasing hidden layer sizes for more capacity, or explore how individual weights respond to specific digit shapes in the Forward Pass tab." : metric >= 60 ? "Keep training. If accuracy has plateaued, try adjusting the learning rate slightly — 0.03–0.07 tends to work well for MNIST." : "Run more cycles. MNIST takes more training than smaller datasets. If loss isn't decreasing after 20+ cycles, try re-initializing with a learning rate around 0.05."}`;
+**What to try:** ${metric >= 90 ? "The model is performing well. Try increasing hidden layer sizes for more capacity, or explore how individual weights respond to specific digit shapes in the Forward Pass tab." : metric >= 60 ? "Keep training. If accuracy has plateaued, try adjusting the learning rate slightly — 0.03–0.07 tends to work well for MNIST." : "Run more epochs. MNIST takes more training than smaller datasets. If loss isn't decreasing after 20+ epochs, try re-initializing with a learning rate around 0.05."}`;
   }
 
   return "";

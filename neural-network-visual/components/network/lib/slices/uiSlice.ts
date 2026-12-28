@@ -1,3 +1,4 @@
+import type { StepFocus } from "@/lib/mathSteps";
 import type { StateCreator } from "zustand";
 import type { HoveredConnection, HoveredNode } from "@/components/network/static/types";
 
@@ -5,13 +6,13 @@ export interface UISlice {
   hoveredConnection: HoveredConnection | null;
   hoveredNode: HoveredNode | null;
   configOpen: boolean;
-  stepLayerHighlight: number | null;
+  stepFocus: StepFocus | null;
   tourActive: boolean;
   tourStep: number;
   setHoveredConnection: (hoveredConnection: HoveredConnection | null) => void;
   setHoveredNode: (hoveredNode: HoveredNode | null) => void;
   setConfigOpen: (configOpen: boolean) => void;
-  setStepLayerHighlight: (index: number | null) => void;
+  setStepFocus: (focus: StepFocus | null) => void;
   setTourActive: (active: boolean) => void;
   setTourStep: (step: number) => void;
 }
@@ -21,7 +22,7 @@ export const createUISlice: StateCreator<any, [], [], UISlice> = (set, get) => (
   hoveredConnection: null,
   hoveredNode: null,
   configOpen: true,
-  stepLayerHighlight: null,
+  stepFocus: null,
   tourActive: false,
   tourStep: 0,
 
@@ -34,7 +35,7 @@ export const createUISlice: StateCreator<any, [], [], UISlice> = (set, get) => (
     set({ hoveredNode });
   },
   setConfigOpen: (configOpen) => set({ configOpen }),
-  setStepLayerHighlight: (stepLayerHighlight) => set({ stepLayerHighlight }),
+  setStepFocus: (stepFocus) => set({ stepFocus }),
   setTourActive: (tourActive) => set({ tourActive }),
   setTourStep: (tourStep) => set({ tourStep }),
 });

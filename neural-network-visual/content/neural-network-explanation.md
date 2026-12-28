@@ -2,12 +2,7 @@
 
 Traditional computer programs follow explicit instructions. A programmer writes rules, conditions, and logic that tell the computer exactly what to do in every situation. This works well for structured problems with clear steps, like sorting numbers, calculating taxes, or validating passwords. But many real-world problems are not easily reducible to rules.
 
-Consider image recognition. How would you write a traditional program that recognizes a cat in a photograph? You might try rules like:
-
-- Cats have ears
-- Cats have whiskers
-- Cats have fur
-- Cats have certain proportions
+Consider image recognition. How would you write a traditional program that recognizes a cat in a photograph? You might try rules like "cats have ears," "cats have whiskers," or "cats have fur."
 
 The problem is that real images are messy. Lighting changes. Angles change. Backgrounds vary. Cats can be partially hidden, blurry, upside down, or stylized. The number of possible cases becomes effectively infinite.
 
@@ -49,7 +44,7 @@ Common activation functions include:
 - Tanh
 - Softmax
 
-These functions determine how strongly a neuron responds to incoming information. In the visualization, neuron brightness or color intensity often represents activation strength. Highly active neurons indicate features the network currently considers important.
+These functions determine how strongly a neuron responds to incoming information. In the network above, a darker neuron is a more active one.
 
 ### Layers and feature hierarchies
 
@@ -108,20 +103,21 @@ Modern neural networks may contain millions or billions of learnable parameters,
 
 ### Nodes and connections
 
-Each circle represents a neuron. Neuron brightness, color, or size often corresponds to activation strength. Highly active neurons indicate features currently being emphasized by the network, while inactive neurons contribute little to the current prediction.
+Each circle is a neuron. The darker it is, the more active it is for the current sample. Pale neurons contribute little to this prediction.
 
-Lines between neurons represent weights. Thicker or brighter connections usually indicate stronger influence, while different colors may represent positive and negative weights. As training progresses, these connections evolve continuously as the network learns.
+Each line is a weight. Thicker lines are stronger, blue lines are positive, and orange lines are negative. After a training run, weights that changed flash green if they went up and red if they went down.
+
+Click any neuron or line to see its exact numbers.
 
 ### Layers and training dynamics
 
-Information moves from left to right through the input, hidden, and output layers. Early layers often respond to simple patterns, while deeper layers encode more abstract information. Watching activations propagate through the network helps reveal how complex predictions emerge from many small computations.
+Information moves from left to right, from the input layer through the hidden layers to the output. Switch to a different sample to watch the activations change while the weights stay the same.
 
-During training, you may observe:
+As you train, look for:
 
-- Activations stabilizing
-- Weights reorganizing
+- Loss falling, quickly at first and then more slowly
 - Predictions becoming more confident
-- Loss decreasing over time
+- A few connections growing much thicker than the rest
 
 ## What's next
 

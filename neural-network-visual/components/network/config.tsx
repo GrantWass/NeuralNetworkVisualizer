@@ -313,7 +313,7 @@ const StepConfigure = ({
 
       <div className="flex justify-between">
         <Button variant="outline" onClick={onBack}>← Back</Button>
-        <Button onClick={onNext} className="px-6">Next: Review<span className="hidden sm:inline">&nbsp;& Initialize</span> →</Button>
+        <Button onClick={onNext} className="px-6"><span>Next: Review<span className="hidden sm:inline"> & Initialize</span></span> →</Button>
       </div>
     </div>
   );

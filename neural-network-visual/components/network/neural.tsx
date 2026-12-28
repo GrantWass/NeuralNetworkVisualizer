@@ -6,36 +6,23 @@ import { useIsPhone } from "@/lib/useIsPhone";
 import { useEffect, useState } from "react";
 
 const Legend = () => (
-  <div className="flex flex-wrap items-center justify-center gap-4 mt-3 text-xs text-gray-600 px-2">
-    <div className="flex items-center gap-1.5">
-      <div className="w-4 h-4 rounded-full bg-blue-400 border border-blue-600" />
-      <span>Input node</span>
+  <div className="mt-3 space-y-1.5 px-2 text-center text-xs text-gray-600">
+    <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1.5">
+      {[
+        ["bg-indigo-400", "Positive weight"],
+        ["bg-orange-400", "Negative weight"],
+        ["bg-green-500", "Just increased"],
+        ["bg-red-500", "Just decreased"],
+      ].map(([color, label]) => (
+        <span key={label} className="flex items-center gap-1.5">
+          <span className={`h-1 w-5 rounded ${color}`} />
+          {label}
+        </span>
+      ))}
     </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-4 h-4 rounded-full bg-gray-400 border border-gray-600" />
-      <span>Hidden node</span>
-    </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-4 h-4 rounded-full bg-red-400 border border-red-800" />
-      <span>Output node</span>
-    </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-5 h-1 bg-indigo-400 rounded" />
-      <span>Positive weight</span>
-    </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-5 h-1 bg-orange-400 rounded" />
-      <span>Negative weight</span>
-    </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-5 h-1 bg-green-500 rounded" />
-      <span>Weight increased</span>
-    </div>
-    <div className="flex items-center gap-1.5">
-      <div className="w-5 h-1 bg-red-500 rounded" />
-      <span>Weight decreased</span>
-    </div>
-    <span className="text-gray-500">Darker node = stronger activation</span>
+    <p className="text-gray-500">
+      Thicker line = stronger weight. Darker neuron = more active. Click any neuron or line to look inside it.
+    </p>
   </div>
 );
 
@@ -48,7 +35,7 @@ const Graph = () => {
         dataset,
         originalData,
         changedConnections,
-        stepLayerHighlight,
+        stepFocus,
         yMean,
         yStd,
         getDisplayIndex,
@@ -77,7 +64,7 @@ const Graph = () => {
     return (
         <div data-tour="network-svg" className="grid place-items-center w-full mt-8 mb-2">
             <svg
-                className="h-auto w-full max-w-[1000px] aspect-[340/420] border border-gray-300 rounded sm:w-[90%] sm:aspect-[2/1]"
+                className="h-auto w-full max-w-[1000px] aspect-[340/420] border border-gray-200 bg-white rounded-xl sm:w-[90%] sm:aspect-[2/1]"
                 viewBox={`0 0 ${width} ${height}`}
                 preserveAspectRatio="xMidYMid meet"
             >
@@ -92,7 +79,7 @@ const Graph = () => {
                     original={originalData[getDisplayIndex(sampleIndex)]}
                     flashConnections={flashConnections}
                     flashKey={flashKey}
-                    stepLayerHighlight={stepLayerHighlight}
+                    stepFocus={stepFocus}
                     yMean={yMean}
                     yStd={yStd}
                 />

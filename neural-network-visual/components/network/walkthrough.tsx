@@ -384,7 +384,7 @@ const STEPS: Step[] = [
       <div className="space-y-2">
         <p className="text-sm">Below the network you&apos;ll find the <strong>actual matrix math</strong> with real values from the last training step. Click each tab to explore the three views:</p>
         <MiniMathPreview />
-        <p className="text-xs text-indigo-700 font-medium">Use &quot;Step Through&quot; to walk layer by layer. Hover any matrix cell to trace where that value flows.</p>
+        <p className="text-xs text-indigo-700 font-medium">Press &quot;Next&quot; to walk through one layer at a time, or &quot;Show all&quot; to see every layer. Hover any matrix cell to trace where that value flows.</p>
       </div>
     ),
     placement: "center",

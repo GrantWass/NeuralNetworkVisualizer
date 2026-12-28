@@ -362,17 +362,6 @@ export default function NeuralNetworkViz() {
           Build a network, train it on real data, and watch forward and backpropagation step by
           step. Free, with no code or signup.
         </p>
-        <p className="text-muted-foreground max-w-2xl leading-relaxed text-sm">
-          Learning about language models? See the{" "}
-          <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground">
-            transformer visualization
-          </Link>{" "}
-          and the{" "}
-          <Link href="/attention" className="underline underline-offset-4 hover:text-foreground">
-            self-attention visualization
-          </Link>
-          .
-        </p>
       </header>
 
       <Config />
@@ -401,12 +390,13 @@ export default function NeuralNetworkViz() {
         </p>
       </section>
 
-      <article className="mt-8 w-full space-y-3 border-t border-border pt-6">
+      <article className="mt-10 border-t border-border pt-2">
+        <div className="max-w-3xl space-y-4">
         {markdownBlocks.map((block, index) => {
           if (block.type === "h2") {
             const icon = SECTION_ICONS[block.text];
             return (
-              <h2 key={index} className="flex items-start gap-2 text-lg font-semibold pt-2 first:pt-0">
+              <h2 key={index} className="flex items-start gap-2 pt-8 text-xl font-semibold tracking-tight">
                 {icon}
                 <span>{renderInline(block.text)}</span>
               </h2>
@@ -416,7 +406,7 @@ export default function NeuralNetworkViz() {
           if (block.type === "h3") {
             const icon = SUBSECTION_ICONS[block.text];
             return (
-              <h3 key={index} className="flex items-start gap-1.5 text-base font-semibold text-foreground">
+              <h3 key={index} className="flex items-start gap-1.5 pt-3 text-base font-semibold text-foreground">
                 {icon}
                 <span>{renderInline(block.text)}</span>
               </h3>
@@ -458,7 +448,7 @@ export default function NeuralNetworkViz() {
               );
             }
             return (
-              <ul key={index} className="list-disc pl-5 space-y-0.5 text-muted-foreground">
+              <ul key={index} className="list-disc pl-5 space-y-1.5 leading-relaxed text-muted-foreground">
                 {block.items.map((item, itemIndex) => (
                   <li key={itemIndex}>{renderInline(item)}</li>
                 ))}
@@ -471,7 +461,7 @@ export default function NeuralNetworkViz() {
               return <TrainingStepper key={index} />;
             }
             return (
-              <ol key={index} className="list-decimal pl-5 space-y-0.5 text-muted-foreground">
+              <ol key={index} className="list-decimal pl-5 space-y-1.5 leading-relaxed text-muted-foreground">
                 {block.items.map((item, itemIndex) => (
                   <li key={itemIndex}>{renderInline(item)}</li>
                 ))}
@@ -485,6 +475,7 @@ export default function NeuralNetworkViz() {
             </p>
           );
         })}
+        </div>
       </article>
 
       <FaqSection

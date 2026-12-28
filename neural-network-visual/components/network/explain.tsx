@@ -5,7 +5,7 @@ import { containsProfanity, isValidUsername, sanitizeUsername } from "@/componen
 import { NeuronLayer, NetworkState } from "@/components/network/static/types";
 import { useState, useEffect, useRef, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
-import { Play, X } from "lucide-react";
+import { X } from "lucide-react";
 import { Line } from "react-chartjs-2";
 import {
   Chart as ChartJS,
@@ -27,6 +27,9 @@ import DigitCanvas from "@/components/network/digit-canvas";
 import { DecisionBoundary } from "@/components/network/decision-boundary";
 import { RegressionChart } from "@/components/network/regression-chart";
 import { SampleVisual } from "@/components/network/sample-visual";
+import { stepFocus, stepForValue, type MathView } from "@/lib/mathSteps";
+import { StepMap } from "@/components/network/step-map";
+import { StepHeader } from "@/components/network/step-controls";
 import { LabDisclosure } from "@/components/LabDisclosure";
 import { NetworkInternals } from "@/components/network/network-internals";
 import { LossSlicePanel } from "@/components/network/loss-landscape";
@@ -43,7 +46,7 @@ ChartJS.register(
   Legend
 );
 
-type PropagationView = 'forward' | 'backward' | 'calculation';
+type PropagationView = MathView;
 
 // Viewport-derived font size for dense matrix labels (SSR-safe via getServerSnapshot)
 const narrowViewportSubscribe = (cb: () => void) => {
@@ -66,6 +69,9 @@ type ValueInfo = {
   type: string;
   connections: ValueConnection[];
 };
+
+const ACTIVATION_NAMES: Record<string, string> = { relu: "ReLU", tanh: "tanh", sigmoid: "sigmoid", softmax: "softmax", linear: "linear" };
+const activationName = (key: string) => ACTIVATION_NAMES[key] ?? key;
 
 const VALUE_TYPE_STYLES: Record<string, {
   primaryBorder: string;
@@ -309,7 +315,7 @@ const Explain = () => {
       sampleIndex,
       originalData,
       name,
-      setStepLayerHighlight,
+      setStepFocus,
       sessionId,
       hoveredConnection: selectedConnection,
       hoveredNode,
@@ -346,6 +352,11 @@ const Explain = () => {
     const di = getDisplayIndex(sampleIndex);
 
     const [view, setView] = useState<PropagationView>('forward');
+    // The math shows one layer at a time by default; "Show all" lays every layer out.
+    const [showAllSteps, setShowAllSteps] = useState(false);
+    const [mathStep, setMathStep] = useState(0);
+    // The network only dims to the current layer once the student starts stepping.
+    const [hasStepped, setHasStepped] = useState(false);
     const isNarrowViewport = useSyncExternalStore(
       narrowViewportSubscribe,
       () => window.matchMedia("(max-width: 999px)").matches,
@@ -419,11 +430,16 @@ const Explain = () => {
         return () => document.removeEventListener('click', handleDocClick);
     }, []);
 
+    const layerComputationCount = network
+      ? network.layers.filter((_, i) => i < network.layers.length - 1).length
+      : 0;
     const jumpToView = (targetView: PropagationView) => {
         jumpLockRef.current = true;
         clearTimeout(hoverClearTimer.current);
         const targetValueId = highlightedValueId;
         setView(targetView);
+        setMathStep(targetValueId ? stepForValue(targetView, targetValueId, layerComputationCount) : 0);
+        setHasStepped(false);
         setTimeout(() => {
             // Scroll to the specific highlighted element if possible
             if (targetValueId) {
@@ -465,18 +481,6 @@ const Explain = () => {
         return { border: `border-2 ${styles.primaryBorder}`, bg: styles.bg };
     };
 
-    // Step-by-step forward pass mode
-    const [stepMode, setStepMode] = useState(false);
-    const [stepIndex, setStepIndex] = useState(0);
-
-    // Step-by-step compute gradients mode
-    const [calcStepMode, setCalcStepMode] = useState(false);
-    const [calcStepIndex, setCalcStepIndex] = useState(0);
-
-    // Step-by-step update weights mode
-    const [backStepMode, setBackStepMode] = useState(false);
-    const [backStepIndex, setBackStepIndex] = useState(0);
-
     // Weight editing state (for connection panel)
     const [editingWeight, setEditingWeight] = useState(false);
     const [weightInput, setWeightInput] = useState("");
@@ -507,32 +511,30 @@ const Explain = () => {
       await setWeight(hoveredConnection.layerIndex, hoveredConnection.fromIndex, hoveredConnection.toIndex, val);
     };
 
-    const layerComputationCount = network
-      ? network.layers.filter((_, i) => i < network.layers.length - 1).length
-      : 0;
-    // Compute gradients: one step per reversed layer (output error + each backprop step)
-    const calcStepCount = network?.layers.length ?? 0;
-    // Update weights: one step per layer that has weights (skip the last reversed = first original)
-    const backStepCount = network ? network.layers.length - 1 : 0;
+    // Update weights: one step per layer that has weights. Gradients: the output
+    // error, then one step back per layer. Both match the forward pass count.
+    const mathStepCount = layerComputationCount;
 
     // Sync step highlight to store so SVG can dim non-active layers.
     // Writes to the external zustand store (not component state), so this
     // can't cascade renders in this component — effect is the right tool here.
     useEffect(() => {
-      if (stepMode && network) {
-        setStepLayerHighlight(stepIndex);
-      } else {
-        setStepLayerHighlight(null);
-      }
-    }, [stepMode, stepIndex, network, setStepLayerHighlight]);
+      setStepFocus(!showAllSteps && hasStepped ? stepFocus(view, mathStep, mathStepCount) : null);
+    }, [view, showAllSteps, hasStepped, mathStep, mathStepCount, setStepFocus]);
 
-    // Exit step modes when switching views (render-time adjustment)
-    const [prevView, setPrevView] = useState(view);
-    if (prevView !== view) {
-      setPrevView(view);
-      if (view !== 'forward') setStepMode(false);
-      if (view !== 'calculation') { setCalcStepMode(false); setCalcStepIndex(0); }
-      if (view !== 'backward') { setBackStepMode(false); setBackStepIndex(0); }
+    // Back to the first step when the model changes, and undim the
+    // network after each training run (render-time adjustment)
+    const mathKey = `${dataset}-${mathStepCount}`;
+    const [prevMathKey, setPrevMathKey] = useState(mathKey);
+    const [prevEpoch, setPrevEpoch] = useState(epoch);
+    if (prevMathKey !== mathKey) {
+      setPrevMathKey(mathKey);
+      setMathStep(0);
+      setHasStepped(false);
+    }
+    if (prevEpoch !== epoch) {
+      setPrevEpoch(epoch);
+      setHasStepped(false);
     }
 
     useEffect(() => {
@@ -545,14 +547,17 @@ const Explain = () => {
       if (epoch > 0) maybeRefreshLeaderboard(dataset);
     }, [epoch, dataset, maybeRefreshLeaderboard]);
 
-    const enterStepMode = () => { setStepMode(true); setStepIndex(0); };
-    const exitStepMode = () => { setStepMode(false); setStepLayerHighlight(null); };
+    const stepHeaderProps = {
+      index: mathStep,
+      count: mathStepCount,
+      showAll: showAllSteps,
+      onStep: (i: number) => { setMathStep(i); setHasStepped(true); },
+      onShowAll: (all: boolean) => { setShowAllSteps(all); setHasStepped(false); },
+    };
 
-    const enterCalcStepMode = () => { setCalcStepMode(true); setCalcStepIndex(0); };
-    const exitCalcStepMode = () => setCalcStepMode(false);
-
-    const enterBackStepMode = () => { setBackStepMode(true); setBackStepIndex(0); };
-    const exitBackStepMode = () => setBackStepMode(false);
+    const stepMap = !showAllSteps && network && mathStepCount > 0 && (
+        <StepMap network={network} view={view} focus={stepFocus(view, mathStep, mathStepCount)} />
+    );
 
     const pointSettings = { pointRadius: 0, pointHoverRadius: 4, pointHitRadius: 12 };
 
@@ -907,8 +912,8 @@ const Explain = () => {
 
             {/* Connection panel + Decision Boundary (XOR/Iris) + Prediction side by side */}
             <div className="flex flex-wrap gap-3 sm:mx-2 mt-4 mb-2">
-                {/* Left: inline leaderboard — always visible */}
-                <div data-tour="leaderboard-inline" className="order-last w-full sm:order-none sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex flex-col gap-2">
+                {/* Inline leaderboard: always visible, after the results it ranks */}
+                <div data-tour="leaderboard-inline" className="order-last w-full sm:flex-1 min-w-0 bg-white border border-gray-200 rounded-lg p-3 shadow-sm flex flex-col gap-2">
                     {(() => {
                         const EPOCH_CAPS: Record<string, number | null> = { xor: null, iris: 100, auto_mpg: 200, mnist: 300 };
                         const METRIC_LABELS: Record<string, string> = { xor: "Fewest epochs to 100%", iris: "Accuracy at epoch 100", auto_mpg: "MAE at epoch 200", mnist: "Accuracy at epoch 300" };
@@ -1154,23 +1159,27 @@ const Explain = () => {
 
             {hasTrained && dataset !== "mnist" && (
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 sm:mb-6 gap-3">
-                <div className="flex flex-col sm:flex-row rounded-md shadow-sm" role="group">
+                <div className="grid w-full grid-cols-3 rounded-md shadow-sm sm:flex sm:w-auto" role="group" aria-label="Math view">
                     {(['forward', 'calculation', 'backward'] as PropagationView[]).map((v, vi) => {
-                        const labels = { forward: '1 · Forward Pass', calculation: '2 · Compute Gradients', backward: '3 · Update Weights' };
+                        const labels = {
+                            forward: <>1 · Forward<span className="hidden sm:inline"> Pass</span></>,
+                            calculation: <>2 · <span className="hidden sm:inline">Compute </span>Gradients</>,
+                            backward: <>3 · Update<span className="hidden sm:inline"> Weights</span></>,
+                        };
                         const isActive = view === v;
                         const hasConnection = !isActive && highlightedValueId && connectedViews.has(v);
                         const dotColor = hasConnection ? VALUE_TYPE_STYLES[valueMap.get(highlightedValueId!)?.type || '']?.dot : '';
                         const roundClass = vi === 0
-                            ? 'rounded-t-lg sm:rounded-l-lg sm:rounded-t-none'
+                            ? 'rounded-l-lg'
                             : vi === 2
-                            ? 'rounded-b-lg sm:rounded-r-lg sm:rounded-b-none'
+                            ? 'rounded-r-lg'
                             : '';
                         return (
                             <button
                                 key={v}
                                 type="button"
                                 aria-pressed={isActive}
-                                onClick={() => setView(v)}
+                                onClick={() => { setView(v); setMathStep(0); setHasStepped(false); }}
                                 className={`relative px-3 sm:px-4 py-2 text-xs sm:text-sm font-medium ${roundClass} ${
                                     isActive ? 'bg-black text-white' : 'bg-white text-black hover:bg-gray-100 border border-gray-300'
                                 }`}
@@ -1193,58 +1202,24 @@ const Explain = () => {
                     {view === 'forward' ? (
                         <>
 
-                            <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                                <div className="flex-1 text-center">
-                                    <p className="text-base sm:text-lg font-bold">Layer-by-layer computation</p>
-                                    <p className="text-xs sm:text-sm text-gray-600">Each neuron: input × weight + bias → activation function → output</p>
-                                </div>
-                                {/* Step mode controls */}
-                                {!stepMode ? (
-                                    <button
-                                        onClick={enterStepMode}
-                                        className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700"
-                                    >
-                                        <span className="flex items-center gap-1.5">Step Through <Play size={12} /></span>
-                                    </button>
-                                ) : (
-                                    <div className="flex items-center gap-2">
-                                        <button
-                                            onClick={() => setStepIndex(Math.max(0, stepIndex - 1))}
-                                            disabled={stepIndex === 0}
-                                            className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40"
-                                        >
-                                            ← Prev
-                                        </button>
-                                        <span className="text-xs font-medium text-gray-600">
-                                            Layer {stepIndex + 1} of {layerComputationCount}
-                                        </span>
-                                        <button
-                                            onClick={() => setStepIndex(Math.min(layerComputationCount - 1, stepIndex + 1))}
-                                            disabled={stepIndex === layerComputationCount - 1}
-                                            className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40"
-                                        >
-                                            Next →
-                                        </button>
-                                        <button
-                                            onClick={exitStepMode}
-                                            className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 text-gray-500"
-                                        >
-                                            Show All
-                                        </button>
-                                    </div>
-                                )}
-                            </div>
+                            <StepHeader
+                                title="Layer-by-layer computation"
+                                subtitle="Each neuron: input × weight + bias → activation function → output"
+                                unit="Layer"
+                                {...stepHeaderProps}
+                            />
+                            {stepMap}
 
                             <div className="flex flex-col justify-center items-center flex-wrap gap-2 sm:gap-4">
                                 {network?.layers.map((layer: NeuronLayer, layerIndex: number) => {
                                     if (layerIndex >= network.layers.length - 1) return null;
-                                    // In step mode, only show the active layer
-                                    if (stepMode && layerIndex !== stepIndex) return null;
+                                    // One layer at a time unless "Show all" is on
+                                    if (!showAllSteps && layerIndex !== mathStep) return null;
 
                                     const isOutputComputation = layerIndex === network.layers.length - 2;
                                     const layerLabel = isOutputComputation
-                                      ? "Output Layer Computation"
-                                      : `Layer ${layerIndex + 1} Computation`;
+                                      ? "Output layer"
+                                      : `Hidden layer ${layerIndex + 1}`;
 
                                     // Plain-English header per layer
                                     const inputDesc = layerIndex === 0
@@ -1253,25 +1228,26 @@ const Explain = () => {
                                         : "the four car features")
                                       : "the previous layer's activations";
                                     const outputDesc = isOutputComputation
-                                      ? (dataset === "iris" ? `a ${layer.activation} probability over 3 classes`
-                                        : dataset === "xor" ? `a ${layer.activation} probability (0–1) for the XOR output`
-                                        : `a linear value representing predicted MPG`)
-                                      : `${layer.activation} activations passed to the next layer`;
-                                    const layerHint = `Takes ${inputDesc}, multiplies by weights, adds biases, then applies ${layer.activation} → ${outputDesc}.`;
+                                      ? (dataset === "iris" ? "a probability for each of the 3 species"
+                                        : dataset === "xor" ? "a probability (0–1) that the answer is 1"
+                                        : "the predicted MPG, on a normalized scale")
+                                      : "passed to the next layer";
+                                    const activationStep = layer.activation === "linear" ? "then add the biases" : `add the biases, then apply ${activationName(layer.activation)}`;
+                                    const layerHint = `Multiply ${inputDesc} by the weights, ${activationStep}. The result is ${outputDesc}.`;
 
                                     return (
                                         <div key={layerIndex} className="flex flex-col items-center border-t border-gray-300 pt-4 w-full">
                                             <h3 className="text-md font-semibold mb-1 text-gray-700">{layerLabel}</h3>
-                                            <p className="text-xs text-gray-500 italic mb-3 max-w-lg">{layerHint}</p>
+                                            <p className="text-xs sm:text-sm text-gray-600 mb-4 max-w-xl">{layerHint}</p>
 
-                                            <div className="flex flex-row justify-center items-center flex-wrap gap-1 sm:gap-2">
+                                            <div className="flex flex-col sm:flex-row justify-center items-center sm:flex-wrap gap-1 sm:gap-2">
                                                 <div className="flex flex-col items-center">
                                                     {renderVector(
                                                         layerIndex === 0
                                                             ? network?.input[di]
                                                             : network?.layers[layerIndex - 1].A[di],
                                                         (layerIndex === 0 ? "Input Features" : `Layer ${layerIndex} Activations`),
-                                                        layerIndex === 0 ? "Original input data" : "Output from previous layer",
+                                                        layerIndex === 0 ? "Original input data" : undefined,
                                                         layerIndex === 0
                                                             ? <InputInfo dataset={dataset} input={network?.input[di]} originalInput={originalData[di]} />
                                                             : null,
@@ -1279,19 +1255,19 @@ const Explain = () => {
                                                     )}
                                                 </div>
 
-                                                <span className="text-sm sm:text-lg mt-2 sm:mt-5 mx-1">×</span>
+                                                <span className="text-lg sm:mt-5 mx-1">×</span>
 
                                                 <div className="flex flex-col items-center">
-                                                    {renderMatrix(layer.prevWeights, `Weights`, "Connection strengths between neurons", `W:${layerIndex}`)}
+                                                    {renderMatrix(layer.prevWeights, `Weights`, layerIndex === 0 ? "Connection strengths between neurons" : undefined, `W:${layerIndex}`)}
                                                 </div>
 
-                                                <span className="text-sm sm:text-lg mt-2 sm:mt-5 mx-1">+</span>
+                                                <span className="text-lg sm:mt-5 mx-1">+</span>
 
                                                 <div className="flex flex-col items-center">
                                                     {renderVector(layer.prevBias, `Biases`, undefined, undefined, `B:${layerIndex}`)}
                                                 </div>
 
-                                                <span className="text-sm sm:text-lg mt-2 sm:mt-5 mx-1">=</span>
+                                                <span className="text-lg sm:mt-5 mx-1">=</span>
 
                                                 <div className="flex flex-col items-center">
                                                     <div className="flex flex-col items-center">
@@ -1305,7 +1281,7 @@ const Explain = () => {
                                                             <div className="relative flex flex-row justify-center items-center py-4">
                                                                 <span className="absolute left-1/2 transform -translate-x-1/2 text-lg">↓</span>
                                                                 <p className="absolute left-1/2 transform translate-x-2 text-sm text-gray-500 whitespace-nowrap">
-                                                                    {layer.activation}
+                                                                    {activationName(layer.activation)}
                                                                 </p>
                                                             </div>
                                                         </>)}
@@ -1328,38 +1304,21 @@ const Explain = () => {
                         </>
                     ) : view === 'backward' ? (
                         <>
-                            <div className="flex items-center justify-between mb-2 flex-wrap gap-2">
-                                <div className="flex-1 text-center">
-                                    <p className="text-base sm:text-lg font-bold">Updating weight and bias values</p>
-                                    <p className="text-xs sm:text-sm text-gray-600">Adjusting parameters to minimize loss</p>
-                                </div>
-                                {!backStepMode ? (
-                                    <button onClick={enterBackStepMode} className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700">
-                                        <span className="flex items-center gap-1.5">Step Through <Play size={12} /></span>
-                                    </button>
-                                ) : (
-                                    <div className="flex items-center gap-2">
-                                        <button onClick={() => setBackStepIndex(Math.max(0, backStepIndex - 1))} disabled={backStepIndex === 0} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40">← Prev</button>
-                                        <span className="text-xs font-medium text-gray-600">Layer {backStepIndex + 1} of {backStepCount}</span>
-                                        <button onClick={() => setBackStepIndex(Math.min(backStepCount - 1, backStepIndex + 1))} disabled={backStepIndex === backStepCount - 1} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40">Next →</button>
-                                        <button onClick={exitBackStepMode} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 text-gray-500">Show All</button>
-                                    </div>
-                                )}
-                            </div>
+                            <StepHeader
+                                title="Updating weight and bias values"
+                                subtitle="Adjusting parameters to minimize loss"
+                                unit="Step"
+                                {...stepHeaderProps}
+                            />
+                            {stepMap}
                             <p className="text-xs text-gray-500 italic mb-3">
                                 Each weight moves a small step opposite to its gradient. The step size is controlled by the learning rate η = {learningRate}.
-                            </p>
-                            <p className="text-xs sm:text-sm text-gray-600 mb-2">
-                                <strong className="text-lg sm:text-xl text-gray-600">η</strong>
-                                {` represents learning rate (`}
-                                <strong className="text-sm sm:text-l text-gray-600">{learningRate}</strong>
-                                {`)`}
                             </p>
                             <div className="flex flex-col justify-center items-center flex-wrap gap-2 sm:gap-4">
                             {network?.layers.slice().reverse().map((layer: NeuronLayer, reversedIndex: number) => {
                                 const layerIndex = network.layers.length - reversedIndex;
                                 if (reversedIndex === 0) return null;
-                                if (backStepMode && reversedIndex !== backStepIndex + 1) return null;
+                                if (!showAllSteps && reversedIndex !== mathStep + 1) return null;
 
                                 // value-tracer ids for this layer
                                 const li = network.layers.length - 1 - reversedIndex;
@@ -1369,8 +1328,8 @@ const Explain = () => {
                                 return (
                                     <div key={`layer-${reversedIndex}-backprop`} className="flex flex-col gap-4 items-center border-t border-gray-300 pt-4">
                                         {layerIndex === network.layers.length - 1
-                                            ? <h2 className="text-md font-semibold text-gray-700">Output Layer</h2>
-                                            : <h2 className="text-md font-semibold text-gray-700">Layer {layerIndex}</h2>}
+                                            ? <h2 className="text-md font-semibold text-gray-700">Output layer</h2>
+                                            : <h2 className="text-md font-semibold text-gray-700">Hidden layer {layerIndex}</h2>}
 
                                         {/* dW/dB Derivation */}
                                         <h2 className="text-md font-semibold mt-2 text-gray-700">Calculating change in weights and biases</h2>
@@ -1480,32 +1439,23 @@ const Explain = () => {
                             </div>
                         </>
                     ) : (
-                        <div className="flex flex-col justify-center items-center flex-wrap">
-                            <div className="flex items-center justify-between mt-4 sm:mt-6 mb-2 flex-wrap gap-2 w-full">
-                                <div className="flex-1 text-center">
-                                    <p className="text-base sm:text-lg font-bold">Propagating error backwards through model</p>
-                                    <p className="text-xs sm:text-sm text-gray-600">Calculating how each neuron contributed to the error</p>
-                                </div>
-                                {!calcStepMode ? (
-                                    <button onClick={enterCalcStepMode} className="text-xs border border-gray-300 rounded-md px-3 py-1.5 bg-white hover:bg-gray-50 text-gray-700">
-                                        <span className="flex items-center gap-1.5">Step Through <Play size={12} /></span>
-                                    </button>
-                                ) : (
-                                    <div className="flex items-center gap-2">
-                                        <button onClick={() => setCalcStepIndex(Math.max(0, calcStepIndex - 1))} disabled={calcStepIndex === 0} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40">← Prev</button>
-                                        <span className="text-xs font-medium text-gray-600">Step {calcStepIndex + 1} of {calcStepCount}</span>
-                                        <button onClick={() => setCalcStepIndex(Math.min(calcStepCount - 1, calcStepIndex + 1))} disabled={calcStepIndex === calcStepCount - 1} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 disabled:opacity-40">Next →</button>
-                                        <button onClick={exitCalcStepMode} className="text-xs border border-gray-300 rounded-md px-2 py-1 bg-white hover:bg-gray-50 text-gray-500">Show All</button>
-                                    </div>
-                                )}
-                            </div>
+                        <div>
+                            <StepHeader
+                                title="Propagating error backwards"
+                                subtitle="How much each neuron contributed to the error"
+                                unit="Step"
+                                {...stepHeaderProps}
+                            />
+                            {stepMap}
                             <p className="text-xs text-gray-500 italic mb-3">
                                 The gradient tells us: if we nudge this weight slightly, how much does the loss change? We use the chain rule to compute this efficiently layer by layer.
                             </p>
                             <div className="flex flex-col justify-center items-center flex-wrap gap-2 sm:gap-4">
                             {network?.layers.slice().reverse().map((layer: NeuronLayer, index: number) => {
                                 const initialContent = index === 0;
-                                if (calcStepMode && index !== calcStepIndex) return null;
+                                // Nothing is propagated back into the input layer itself
+                                if (index >= mathStepCount) return null;
+                                if (!showAllSteps && index !== mathStep) return null;
                                 const outputLayerIndex = network.layers.length - 2;
                                 const actualRaw = originalData[di].slice(dataset === "iris" ? -3 : -1);
                                 const actual = dataset === "auto_mpg" && yMean !== null && yStd !== null
@@ -1517,12 +1467,8 @@ const Explain = () => {
                                     <div key={`layer-${index}-update`} className="flex flex-col gap-2 items-center border-t border-gray-300 pt-6">
                                         <h2 className="text-md font-semibold text-gray-700">
                                             {initialContent
-                                                ? "Error from Result"
-                                                : `Backpropagation — ${
-                                                    1 === index
-                                                        ? `Output Layer → Layer ${outputLayerIndex - index + 1}`
-                                                        : `Layer ${outputLayerIndex - index + 2} → ${(outputLayerIndex - index + 1) === 0 ? "Input" : ""} Layer ${(outputLayerIndex - index + 1) === 0 ? "" : outputLayerIndex - index + 1}`
-                                                    }`}
+? "Error at the output"
+                                                : `${index === 1 ? "Output layer" : `Hidden layer ${outputLayerIndex - index + 2}`} → Hidden layer ${outputLayerIndex - index + 1}`}
                                         </h2>
 
                                         {initialContent ? (
@@ -1530,7 +1476,7 @@ const Explain = () => {
                                                 {dataset === "auto_mpg" ? (
                                                     <>
                                                         <p className="text-sm text-gray-600">Calculate initial error (dZ) at the output — MSE derivative: dZ = 2(Ŷ − Y):</p>
-                                                        <p className="text-xs text-gray-600 italic">*Note: this is done with all samples at once, unlike the single sample shown here*</p>
+                                                        <p className="text-xs text-gray-600 italic">Training does this for every sample at once. This shows one.</p>
                                                         <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
                                                             <span className="text-sm sm:text-base mt-2 sm:mt-6 text-gray-600">2 ×</span>
                                                             <span className="text-lg sm:text-2xl mt-2 sm:mt-6">(</span>
@@ -1545,7 +1491,7 @@ const Explain = () => {
                                                 ) : (
                                                     <>
                                                         <p className="text-sm text-gray-600">Calculate initial error (dZ) at the output:</p>
-                                                        <p className="text-xs text-gray-600 italic">*Note: this is done with all samples at once, unlike the single sample shown here*</p>
+                                                        <p className="text-xs text-gray-600 italic">Training does this for every sample at once. This shows one.</p>
                                                         <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
                                                             {renderVector(network.layers[outputLayerIndex].A[di], `Prediction`, "", undefined, `A:${outputLayerIndex}`)}
                                                             <span className="text-lg sm:text-2xl mt-2 sm:mt-6">-</span>
@@ -1566,14 +1512,14 @@ const Explain = () => {
                                                             <p className="text-sm text-gray-600">
                                                                 To propagate the error backward, compute <code>dZ</code> by taking the dot product of the forward layer&apos;s <code>dZ</code> and transposed weights, then apply the activation derivative.
                                                             </p>
-                                                            <p className="text-xs text-gray-600 italic">*Note: this is done with all samples at once, unlike the single sample shown here*</p>
+                                                            <p className="text-xs text-gray-600 italic">Training does this for every sample at once. This shows one.</p>
                                                         </>
                                                     ) : (
                                                         <p className="text-sm text-gray-600 italic">No backward calculation needed here — this is the input layer</p>
                                                     )}
                                                     <div className="flex flex-col items-center gap-2 flex-wrap justify-center">
                                                         <div className="flex flex-row items-center gap-1 sm:gap-2 flex-wrap justify-center">
-                                                            {renderVector(layer.dZ[di], `dZ`, "Calculated above", undefined, `dZ:${li}`)}
+                                                            {renderVector(layer.dZ[di], `dZ`, "From the previous step", undefined, `dZ:${li}`)}
                                                             {(outputLayerIndex - index + 1) !== 0 ? <>
                                                                 <span className="text-lg sm:text-2xl mt-2 sm:mt-6">×</span>
                                                                 {renderMatrix(transpose(network.layers[outputLayerIndex - index + 1]?.prevWeights), `Wᵀ`, "Transposed weights from backwards layer", `W:${li}`)}
@@ -1672,7 +1618,7 @@ const Explain = () => {
             <NetworkInternals network={network} />
 
             {/* Explanation panel */}
-            <div className="mt-4 sm:mt-6 mx-2 bg-white border border-gray-200 rounded-lg p-4 text-sm text-gray-700">
+            <div className="mt-4 sm:mt-6 mx-2 bg-white border border-gray-200 rounded-lg p-4 text-sm text-gray-700 [&>*]:max-w-3xl">
                 <h3 className="font-semibold text-gray-900 mb-3">About this training run</h3>
                 <ReactMarkdown
                     rehypePlugins={[rehypeRaw]}
