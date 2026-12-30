@@ -11,12 +11,16 @@
  *   l{N}.ffn_hidden [1, seq, 3072]     post-GELU hidden activations
  *   l{N}.ffn_out    [1, seq, 768]      FFN output before residual add
  *
- * Tokenisation reuses @xenova/transformers (already cached by the attention page).
+ * Tokenisation reuses @xenova/transformers. /transformers calls runGPT2Inference;
+ * the "type your own sentence" lab on /attention calls encodeGPT2, loadGPT2 and
+ * runNextWordStep. Both share one download and one session.
  */
 
 import type { LayerData, VizExample } from "@/components/transformer/TransformerArchitectureViz";
+import { HIDDEN_NEXT_IDS, NEXT_WORD_COUNT, topNextIds, unpackAttention, type NextWordStep } from "./nextWord";
 
 const MODEL_URL = "https://dm8g8td24lur.cloudfront.net/gpt2-viz-q8.onnx"; // bump when model file changes
+const MODEL_BYTES = 125_835_532; // only used if the server sends no content-length
 const MAX_TOKENS = 8;
 const N_LAYERS   = 12;
 const N_HEADS    = 12;
@@ -28,63 +32,107 @@ const HEAD_DIM   = 64;
 let _tokenizer: any     = null;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _session:   any     = null;
-let _loadPromise: Promise<void> | null = null;
+let _tokenizerPromise: Promise<void> | null = null;
+let _sessionPromise: Promise<void> | null = null;
 
-async function loadAll(onProgress?: (p: number) => void): Promise<void> {
-  if (_tokenizer && _session) return;
-  if (_loadPromise) return _loadPromise;
-
-  _loadPromise = (async () => {
-    try {
-      await loadAllInner(onProgress);
-    } catch (e) {
-      // Don't cache the failure — clear so a retry can actually re-attempt the download
-      _loadPromise = null;
-      throw e;
-    }
-  })();
-  return _loadPromise;
+// Whoever asks while a download is already running still sees its progress.
+type ProgressListener = (percent: number) => void;
+const _listeners = new Set<ProgressListener>();
+let _progress = 0;
+function report(percent: number) {
+  _progress = percent;
+  _listeners.forEach((listen) => listen(percent));
 }
 
-async function loadAllInner(onProgress?: (p: number) => void): Promise<void> {
-    // ── 1. ORT must be configured before @xenova/transformers loads it ─────
-    const ort = await import("onnxruntime-web");
-    ort.env.wasm.wasmPaths = "/ort-wasm/";  // served from public/ort-wasm/
-    ort.env.wasm.numThreads = 1;            // no SharedArrayBuffer in dev (no COEP/COOP)
+/** Run a loader once. A failure isn't remembered, so a retry really tries again. */
+function loadTokenizer(): Promise<void> {
+  _tokenizerPromise ??= loadTokenizerInner().catch((e) => {
+    _tokenizerPromise = null;
+    throw e;
+  });
+  return _tokenizerPromise;
+}
 
-    // ── 2. Tokenizer via @xenova/transformers ──────────────────────────────
-    const { AutoTokenizer, env } = await import("@xenova/transformers");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    (env as any).allowLocalModels = false;
-    _tokenizer = await AutoTokenizer.from_pretrained("Xenova/gpt2");
-
-    // ── 3. Fetch model with progress ───────────────────────────────────────
-    const response = await fetch(MODEL_URL);
-    if (!response.ok) throw new Error(`Failed to fetch model: ${response.status}`);
-
-    const contentLength = Number(response.headers.get("content-length") ?? 0);
-    const reader = response.body!.getReader();
-    const chunks: Uint8Array[] = [];
-    let received = 0;
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      chunks.push(value);
-      received += value.length;
-      if (contentLength > 0) onProgress?.(Math.round(received / contentLength * 95));
-    }
-
-    const total  = chunks.reduce((s, c) => s + c.length, 0);
-    const buffer = new Uint8Array(total);
-    let offset   = 0;
-    for (const chunk of chunks) { buffer.set(chunk, offset); offset += chunk.length; }
-
-    onProgress?.(98);
-    _session = await ort.InferenceSession.create(buffer.buffer.slice(0), {
-      executionProviders: ["wasm"],
+async function loadAll(onProgress?: ProgressListener): Promise<void> {
+  if (onProgress) {
+    _listeners.add(onProgress);
+    onProgress(_progress);
+  }
+  try {
+    await loadTokenizer();
+    _sessionPromise ??= loadSessionInner().catch((e) => {
+      _sessionPromise = null;
+      _progress = 0;
+      throw e;
     });
-    onProgress?.(100);
+    await _sessionPromise;
+  } finally {
+    if (onProgress) _listeners.delete(onProgress);
+  }
+}
+
+async function loadTokenizerInner(): Promise<void> {
+  // ORT must be configured before @xenova/transformers loads it
+  const ort = await import("onnxruntime-web");
+  ort.env.wasm.wasmPaths = "/ort-wasm/";  // served from public/ort-wasm/
+  ort.env.wasm.numThreads = 1;            // no SharedArrayBuffer in dev (no COEP/COOP)
+
+  const { AutoTokenizer, env } = await import("@xenova/transformers");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  (env as any).allowLocalModels = false;
+  _tokenizer = await AutoTokenizer.from_pretrained("Xenova/gpt2");
+}
+
+async function loadSessionInner(): Promise<void> {
+  const ort = await import("onnxruntime-web");
+  const response = await fetch(MODEL_URL);
+  if (!response.ok) throw new Error(`Failed to fetch model: ${response.status}`);
+
+  // Write straight into one buffer: phones are short on memory, and joining chunks
+  // at the end would briefly hold the whole model twice.
+  const contentLength = Number(response.headers.get("content-length") ?? 0);
+  const reader = response.body!.getReader();
+  let buffer = new Uint8Array(contentLength || MODEL_BYTES);
+  let received = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (received + value.length > buffer.length) {
+      const bigger = new Uint8Array(Math.max(buffer.length * 2, received + value.length));
+      bigger.set(buffer.subarray(0, received));
+      buffer = bigger;
+    }
+    buffer.set(value, received);
+    received += value.length;
+    report(Math.min(95, Math.round(received / buffer.length * 95)));
+  }
+  if (contentLength && received < contentLength) throw new Error("The model download was cut short.");
+  if (received < buffer.length) buffer = buffer.slice(0, received);
+
+  report(98);
+  _session = await ort.InferenceSession.create(buffer.buffer, {
+    executionProviders: ["wasm"],
+  });
+  report(100);
+}
+
+// ORT can't run one session twice at once, so runs wait their turn.
+let _lastRun: Promise<unknown> = Promise.resolve();
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function runSession(tokenIds: number[], outputs?: string[]): Promise<Record<string, any>> {
+  const run = _lastRun.then(async () => {
+    const ort = await import("onnxruntime-web");
+    const input = new ort.Tensor("int64", BigInt64Array.from(tokenIds.map(BigInt)), [1, tokenIds.length]);
+    return outputs ? _session.run({ input_ids: input }, outputs) : _session.run({ input_ids: input });
+  });
+  _lastRun = run.catch(() => {});
+  return run;
+}
+
+function encode(sentence: string): number[] {
+  return Array.from(_tokenizer(sentence).input_ids.data as BigInt64Array, Number);
 }
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
@@ -129,20 +177,14 @@ export async function runGPT2Inference(
   await loadAll(onProgress);
 
   // Tokenize and truncate
-  const { input_ids } = _tokenizer(sentence);
-  const rawData  = input_ids.data as BigInt64Array | Int32Array;
-  const allIds: number[] = [];
-  for (let i = 0; i < rawData.length; i++) allIds.push(Number(rawData[i]));
+  const allIds   = encode(sentence);
   const truncatedFromTokenCount = allIds.length > MAX_TOKENS ? allIds.length : undefined;
   const tokenIds = allIds.slice(0, MAX_TOKENS);
   const n        = tokenIds.length;
   const tokens   = tokenIds.map((id) => (_tokenizer.decode([id]) as string).trim() || `[${id}]`);
 
   // Run ONNX model
-  const ort   = await import("onnxruntime-web");
-  const input = new ort.Tensor("int64", BigInt64Array.from(tokenIds.map(BigInt)), [1, n]);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const results: Record<string, any> = await _session.run({ input_ids: input });
+  const results = await runSession(tokenIds);
 
   // ── Next-word probabilities ──────────────────────────────────────────────
   const logitsData = results["logits"].data as Float32Array;
@@ -208,5 +250,33 @@ export async function runGPT2Inference(
     layers,
     nextWordProbs,
     truncatedFromTokenCount,
+  };
+}
+
+/** Token ids for a sentence. Needs only the small tokenizer, so length can be checked before the model download. */
+export async function encodeGPT2(sentence: string): Promise<number[]> {
+  await loadTokenizer();
+  return encode(sentence);
+}
+
+/** Download and start the model (~126 MB the first time). Safe to call repeatedly. */
+export const loadGPT2 = (onProgress?: ProgressListener): Promise<void> => loadAll(onProgress);
+
+/** One forward pass: every head's attention weights, and the likeliest next tokens. */
+export async function runNextWordStep(ids: number[]): Promise<NextWordStep> {
+  await loadAll();
+  const n = ids.length;
+  const attnKeys = Array.from({ length: N_LAYERS }, (_, layer) => `l${layer}.attn`);
+  const results = await runSession(ids, ["logits", ...attnKeys]);
+  const decode = (id: number) =>
+    _tokenizer.decode([id], { clean_up_tokenization_spaces: false }) as string;
+  const logits = results["logits"];
+
+  return {
+    ids,
+    tokens: ids.map(decode),
+    attention: attnKeys.map((key) => unpackAttention(results[key].data as Float32Array, N_HEADS, n)),
+    nextWords: topNextIds(logits.data as Float32Array, logits.dims[2], NEXT_WORD_COUNT, HIDDEN_NEXT_IDS)
+      .map(({ id, prob }) => ({ id, prob, text: decode(id) })),
   };
 }

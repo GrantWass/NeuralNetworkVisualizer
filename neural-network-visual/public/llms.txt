@@ -25,6 +25,7 @@ A free interactive visualizer and simulator for neural networks, transformers, a
 - **Multi-head attention grid**: Four individual heads shown side by side (heads 1, 4, 8, 12 of BERT layer 6), each with a hand-written analysis of the relationship it tracks.
 - **Query / Key breakdown**: For each token, the raw 64-dimensional Q and K projection vectors are shown as color-coded strips, along with pre-softmax dot-product scores and final softmax attention weights.
 - **Encoder vs. decoder section**: Explains bidirectional (BERT) vs. causal (GPT/Claude) attention.
+- **Type your own sentence**: GPT-2 small runs in the browser (about 130 MB, downloaded only on request). Shows causal attention weights for any short sentence and the 8 most likely next tokens; clicking one adds it and updates both.
 - **Attention heatmap example**: Static self-attention heatmap of "The animal didn't cross the street because it was too tired" showing "it" attending strongly to "animal".
 
 ## Curated linguistic examples

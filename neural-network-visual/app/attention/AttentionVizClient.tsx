@@ -1,9 +1,8 @@
 "use client";
-import { useState, useRef, type ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import type { TransformerExample } from "./types";
 import { useAttentionManifest, useAttentionExample, ExamplesError, ExamplesLoading } from "./useAttentionExamples";
-import { useOnFirstView } from "@/lib/useOnFirstView";
 import Link from "next/link";
 import ContactInfo from "../contact";
 import { FaqSection } from "@/components/FaqSection";
@@ -17,13 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-// import { Button } from "@/components/ui/button";   // live inference disabled
-// import { Input } from "@/components/ui/input";      // live inference disabled
 import { Gloss } from "@/components/transformer/Gloss";
 import { EmbeddingExplorer } from "@/components/transformer/EmbeddingExplorer";
 import { QKVAttentionLab } from "@/components/transformer/QKVAttentionLab";
 import { LabDisclosure } from "@/components/LabDisclosure";
 import { HeadAttentionSplit } from "@/components/transformer/HeadAttentionSplit";
+import { InferenceHeatmap } from "@/components/transformer/InferenceHeatmap";
+import { NextWordLab } from "@/components/transformer/NextWordLab";
 import encDecTrace from "./enc_dec_trace.json";
 
 // Sentence used in sections 1 and 2
@@ -270,6 +269,9 @@ function Section2({
             ))}
           </SelectContent>
         </Select>
+        <a href="#your-sentence" className="text-sm underline underline-offset-4 hover:text-foreground transition-colors">
+          or type your own
+        </a>
       </div>
       <p className="text-muted-foreground leading-relaxed max-w-2xl">
         Click any token below to step through the computation using real BERT attention
@@ -285,8 +287,8 @@ function Section2({
 
 // ─── Per-example, per-head hand-written analyses ─────────────────────────────
 // Heads [0, 3, 7, 11] from BERT layer 6. Each array has 4 entries matching
-// multiHeadAttention[0..3]. Used in Section 4; live sentences fall back to
-// detectHeadPattern.
+// multiHeadAttention[0..3]. Used in Section 4; examples without one fall
+// back to detectHeadPattern.
 
 type HeadAnalysis = { label: string; description: string };
 
@@ -603,13 +605,6 @@ function SectionMultiHead({ example, placeholder }: { example: TransformerExampl
 
 // ─── Section 4: Encoder vs. Decoder ──────────────────────────────────────────
 
-// ─── Inference Trace: shared heatmap ─────────────────────────────────────────
-
-function traceColor(v: number): string {
-  const c = Math.max(0, Math.min(1, v));
-  return `rgb(${Math.round(255 - c * 156)},${Math.round(255 - c * 153)},${Math.round(255 - c * 14)})`;
-}
-
 // Derive encoder data from real BERT weights — strip [CLS] / [SEP]
 const _encRaw = encDecTrace.encoder;
 const _encKeep = _encRaw.tokens
@@ -623,117 +618,6 @@ const ENCODER_MATRIX = _encKeep.map((i) =>
 // Decoder data from real GPT-2 weights — already clean, upper triangle is 0
 const DECODER_TOKENS = encDecTrace.decoder.tokens as string[];
 const DECODER_MATRIX = encDecTrace.decoder.attentionMatrix as number[][];
-
-// Generation step distributions from real GPT-2 forward passes
-const GENERATION_PROMPT = encDecTrace.generationPrompt;
-
-function InferenceHeatmap({
-  tokens,
-  matrix,
-  hoveredRow,
-  onHoverRow,
-  maskUpperTriangle = false,
-  normalizeRows = false,
-  cellSize = 28,
-}: {
-  tokens: string[];
-  matrix: number[][];
-  hoveredRow: number | null;
-  onHoverRow: (i: number | null) => void;
-  maskUpperTriangle?: boolean;
-  normalizeRows?: boolean;
-  cellSize?: number;
-}) {
-  const n = tokens.length;
-  const lp = 44, tp = 48;
-  const w = lp + n * cellSize, h = tp + n * cellSize;
-
-  // Per-row normalization: scale each row by its own max over the visible cells.
-  // Needed for the decoder where the attention-sink token absorbs ~80% of every
-  // row's budget, washing out the linguistically interesting pairs.
-  const displayMatrix = normalizeRows
-    ? matrix.map((row, i) => {
-        const visibleMax = Math.max(
-          ...row.filter((_, j) => !(maskUpperTriangle && j > i)),
-          1e-9
-        );
-        return row.map((v) => v / visibleMax);
-      })
-    : matrix;
-
-  const globalMax = normalizeRows
-    ? 1
-    : Math.max(...matrix.flatMap((row, i) => row.filter((_, j) => !(maskUpperTriangle && j > i))), 1e-9);
-
-  const d = (t: string) => (t.length > 6 ? t.slice(0, 5) + "…" : t);
-
-  return (
-    <svg
-      viewBox={`0 0 ${w} ${h}`}
-      width={w}
-      height={h}
-      style={{ fontFamily: "var(--font-geist-mono,monospace)", display: "block" }}
-      onMouseLeave={() => onHoverRow(null)}
-    >
-      {tokens.map((t, j) => (
-        <text
-          key={j}
-          x={lp + j * cellSize + cellSize / 2}
-          y={tp - 6}
-          fontSize={9}
-          textAnchor="start"
-          fill="currentColor"
-          transform={`rotate(-45,${lp + j * cellSize + cellSize / 2},${tp - 6})`}
-        >
-          {d(t)}
-        </text>
-      ))}
-      {hoveredRow !== null && (
-        <rect
-          x={0}
-          y={tp + hoveredRow * cellSize}
-          width={w}
-          height={cellSize}
-          fill="rgba(99,102,241,0.10)"
-          style={{ pointerEvents: "none" }}
-        />
-      )}
-      {tokens.map((t, i) => (
-        <g key={i} onMouseEnter={() => onHoverRow(i)}>
-          <rect x={0} y={tp + i * cellSize} width={lp} height={cellSize} fill="transparent" />
-          <text
-            x={lp - 4}
-            y={tp + i * cellSize + cellSize / 2 + 3}
-            fontSize={9}
-            textAnchor="end"
-            fontWeight={hoveredRow === i ? "bold" : "normal"}
-            fill="currentColor"
-          >
-            {d(t)}
-          </text>
-        </g>
-      ))}
-      {matrix.map((row, i) =>
-        row.map((_, j) => {
-          const muted = maskUpperTriangle && j > i;
-          return (
-            <rect
-              key={`${i}-${j}`}
-              x={lp + j * cellSize}
-              y={tp + i * cellSize}
-              width={cellSize}
-              height={cellSize}
-              fill={muted ? "hsl(var(--muted))" : traceColor(displayMatrix[i][j] / globalMax)}
-              stroke={hoveredRow === i ? "rgba(99,102,241,0.35)" : "rgba(0,0,0,0.06)"}
-              strokeWidth={hoveredRow === i ? 1 : 0.5}
-              onMouseEnter={() => onHoverRow(i)}
-            />
-          );
-        })
-      )}
-    </svg>
-  );
-}
 
 function Section5and6() {
   const [hoveredRow, setHoveredRow] = useState<number | null>(null);
@@ -812,236 +696,28 @@ function Section5and6() {
   );
 }
 
-// ─── Section 7: Token-by-Token Generation ────────────────────────────────────
-
-type VocabEntry = { token: string; prob: number };
-type SamplerStatus = "idle" | "loading" | "ready" | "running" | "error";
-
-function TokenSampler() {
-  const [selected, setSelected] = useState<string[]>([]);
-  const [dist, setDist] = useState<VocabEntry[] | null>(null);
-  const [status, setStatus] = useState<SamplerStatus>("idle");
-  const [loadError, setLoadError] = useState<string | null>(null);
-  const [loadProgress, setLoadProgress] = useState(0);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const tokenizerRef = useRef<any>(null);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const modelRef = useRef<any>(null);
-
-  const promptTokens = GENERATION_PROMPT.split(" ");
-  const done = selected.length >= 5;
-
-  const maxProb = dist ? Math.max(...dist.map((e) => e.prob)) : 1;
-  const totalShown = dist ? dist.reduce((s, e) => s + e.prob, 0) : 0;
-
-  async function infer(tokens: string[]) {
-    if (!tokenizerRef.current || !modelRef.current) return;
-    setStatus("running");
-    try {
-      await runForwardPass(tokens);
-    } catch (e) {
-      console.error("Inference failed:", e);
-      setLoadError(e instanceof Error ? e.message : "Forward pass failed. Please restart the demo.");
-      setStatus("error");
-    }
-  }
-
-  async function runForwardPass(tokens: string[]) {
-    const ctx = [...promptTokens, ...tokens].join(" ");
-    const { input_ids } = tokenizerRef.current(ctx);
-    const { logits } = await modelRef.current({ input_ids });
-    const [, seqLen, vocabSize]: number[] = logits.dims;
-    const data: Float32Array = logits.data;
-    const off = (seqLen - 1) * vocabSize;
-
-    // Numerically stable softmax over last-position logits
-    let mx = -Infinity;
-    for (let i = off; i < off + vocabSize; i++) if (data[i] > mx) mx = data[i];
-    const exps = new Float32Array(vocabSize);
-    let sum = 0;
-    for (let i = 0; i < vocabSize; i++) { exps[i] = Math.exp(data[off + i] - mx); sum += exps[i]; }
-
-    const ids = Array.from({ length: vocabSize }, (_, i) => i);
-    ids.sort((a, b) => exps[b] - exps[a]);
-
-    setDist(ids.slice(0, 12).map((id) => ({
-      token: tokenizerRef.current.decode([id]).trim() || `[${id}]`,
-      prob: exps[id] / sum,
-    })));
-    setStatus("ready");
-  }
-
-  async function init() {
-    setStatus("loading");
-    try {
-      const { AutoTokenizer, AutoModelForCausalLM, env } =
-        await import("@xenova/transformers");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      (env as any).allowLocalModels = false;
-      tokenizerRef.current = await AutoTokenizer.from_pretrained("Xenova/gpt2");
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      modelRef.current = await (AutoModelForCausalLM as any).from_pretrained("Xenova/gpt2", {
-        dtype: "q4",
-        progress_callback: (d: { progress?: number }) => {
-          if (typeof d.progress === "number") setLoadProgress(Math.round(d.progress));
-        },
-      });
-      await infer([]);
-    } catch (e) {
-      console.error(e);
-      setLoadError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Couldn't load GPT-2. Check your connection (download is ~40 MB) and try again."
-      );
-      setStatus("error");
-    }
-  }
-
-  const restart = () => {
-    setSelected([]);
-    setDist(null);
-    if (tokenizerRef.current && modelRef.current) {
-      infer([]);
-    } else {
-      setLoadError(null);
-      init();
-    }
-  };
-
-  // Downloads ~40 MB, so only once someone scrolls here.
-  const boxRef = useOnFirstView<HTMLDivElement>(init);
-
-  async function pick(token: string) {
-    const next = [...selected, token];
-    setSelected(next);
-    if (next.length < 5) await infer(next);
-    else setDist(null);
-  }
-
-  return (
-    <div ref={boxRef} className="space-y-4 max-w-xl">
-      {/* Sequence display */}
-      <div className="flex flex-wrap items-center gap-1.5 p-3 rounded-lg border border-border bg-card font-mono text-sm min-h-[46px]">
-        {promptTokens.map((t, i) => (
-          <span key={i} className="px-2 py-0.5 rounded bg-secondary border border-border text-secondary-foreground">
-            {t}
-          </span>
-        ))}
-        {selected.map((t, i) => (
-          <span key={i} className="px-2 py-0.5 rounded bg-indigo-50 border border-indigo-200 text-indigo-800 dark:bg-indigo-950 dark:border-indigo-800 dark:text-indigo-200">
-            {t}
-          </span>
-        ))}
-        {status === "ready" && !done && (
-          <span className="inline-block w-0.5 h-4 bg-foreground/60 animate-pulse" />
-        )}
-      </div>
-
-      {/* Download progress */}
-      {status === "loading" && (
-        <div className="space-y-1.5">
-          <p className="text-xs text-muted-foreground">
-            Downloading GPT-2 (~40 MB, cached after first load)…
-          </p>
-          <div className="h-1.5 w-64 bg-muted rounded-full overflow-hidden">
-            <div
-              className="h-full bg-indigo-500 transition-all duration-300 rounded-full"
-              style={{ width: `${loadProgress}%` }}
-            />
-          </div>
-        </div>
-      )}
-
-      {/* Inference spinner */}
-      {status === "running" && (
-        <p className="text-xs text-muted-foreground animate-pulse">Running forward pass…</p>
-      )}
-
-      {/* Load / inference failure */}
-      {status === "error" && loadError && (
-        <div className="space-y-2">
-          <p className="text-xs text-red-600">{loadError}</p>
-          <button
-            className="text-xs underline underline-offset-4 hover:text-foreground transition-colors"
-            onClick={() => { setLoadError(null); init(); }}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      {/* Distribution */}
-      {status === "ready" && dist && !done && (
-        <div className="space-y-1">
-          <p className="text-xs text-muted-foreground mb-2">
-            Step {selected.length + 1} of 5 — click any bar to sample
-          </p>
-          {dist.map(({ token, prob }) => (
-            <button
-              key={token}
-              className="flex items-center gap-2 w-full group"
-              onClick={() => pick(token)}
-            >
-              <span className="w-16 text-xs font-mono text-right text-muted-foreground group-hover:text-foreground transition-colors">
-                {token}
-              </span>
-              <div className="flex-1 h-4 bg-muted/50 rounded-sm overflow-hidden">
-                <div
-                  className="h-full bg-indigo-400/80 group-hover:bg-indigo-500 transition-colors duration-100 rounded-sm"
-                  style={{ width: `${((prob / maxProb) * 100).toFixed(1)}%` }}
-                />
-              </div>
-              <span className="w-10 text-xs text-muted-foreground text-right">
-                {(prob * 100).toFixed(1)}%
-              </span>
-            </button>
-          ))}
-          <p className="text-xs text-muted-foreground pt-1.5 border-t border-border mt-2">
-            Top 12 of ~50,000 tokens · {(totalShown * 100).toFixed(0)}% of probability mass shown
-          </p>
-        </div>
-      )}
-
-      {done && (
-        <p className="text-sm text-muted-foreground italic">
-          Generation complete — restart and make different choices to see how sequences diverge.
-        </p>
-      )}
-
-      {(status === "ready" || done) && (
-        <button
-          className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground transition-colors"
-          onClick={restart}
-        >
-          ↺ Restart
-        </button>
-      )}
-    </div>
-  );
-}
+// ─── Section 7: Your own sentence, one token at a time ───────────────────────
 
 function Section7() {
   return (
-    <section className="space-y-4">
-      <h2 className="text-xl font-semibold">Generating One Token at a Time</h2>
+    <section id="your-sentence" className="scroll-mt-20 space-y-4">
+      <h2 className="text-xl font-semibold">Type Your Own Sentence</h2>
       <p className="text-muted-foreground leading-relaxed max-w-2xl">
-        A decoder doesn’t output a whole sentence at once. At every step it runs a real{" "}
-        <strong>forward pass over the full context</strong> and produces a probability
-        distribution over the entire vocabulary. Click any bar to sample that token — the
-        next distribution is computed live from GPT-2 running in your browser. To see how
-        all the pieces fit together, visit the{" "}
+        BERT can&apos;t continue a sentence, so this part runs a small decoder,{" "}
+        <strong>GPT-2</strong>, in your browser. Type the start of a sentence to see where each
+        token looks, then click a next word to add it. The model reads the whole sentence again
+        after every word, so both the attention and the predictions change.
+      </p>
+      <NextWordLab />
+      <p className="text-muted-foreground text-sm leading-relaxed max-w-2xl">
+        A chatbot repeats this same loop, except that it picks the next token itself. Usually it
+        picks at random, weighted by these probabilities. A lower <strong>temperature</strong>{" "}
+        favors the longest bars; a higher one spreads the choice out. To see every step inside the
+        model, visit the{" "}
         <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground transition-colors">
           transformer architecture visualization
         </Link>
         .
-      </p>
-      <TokenSampler />
-      <p className="text-muted-foreground text-sm leading-relaxed max-w-2xl">
-        Pick different tokens at each step and watch the distributions shift. This is why{" "}
-        <strong>temperature</strong> matters: lowering it concentrates probability on the
-        tallest bars, making output more deterministic; raising it spreads mass across the
-        distribution, introducing more variety.
       </p>
     </section>
   );
@@ -1121,11 +797,6 @@ export default function TransformerVizClient() {
   const { manifest, error: manifestError, retry: retryManifest } = useAttentionManifest();
   const activeEntry = manifest?.[selectedIdx] ?? null;
   const { example, error: exampleError, retry: retryExample } = useAttentionExample(activeEntry);
-  // live inference disabled — re-enable when BERT is back in the build
-  // const [liveResult, setLiveResult] = useState<AttentionResult | null>(null);
-  // const [userInput, setUserInput] = useState("");
-  // const [inferenceStatus, setInferenceStatus] = useState<"idle" | "loading" | "error">("idle");
-  // async function handleCompute() { ... }
 
   // The text renders right away (search engines and AI crawlers read only that);
   // the diagrams wait for their example data.
