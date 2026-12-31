@@ -362,6 +362,25 @@ export default function NeuralNetworkViz() {
           Build a network, train it on real data, and watch forward and backpropagation step by
           step. Free, with no code or signup.
         </p>
+        <p className="text-sm text-muted-foreground max-w-2xl leading-relaxed">
+          Looking for another kind of network? Try the{" "}
+          <Link href="/cnn" className="underline underline-offset-4 hover:text-foreground">
+            CNN visualization
+          </Link>
+          ,{" "}
+          <Link href="/transformers" className="underline underline-offset-4 hover:text-foreground">
+            transformer visualization
+          </Link>{" "}
+          or{" "}
+          <Link href="/attention" className="underline underline-offset-4 hover:text-foreground">
+            self-attention visualization
+          </Link>
+          , or get a labeled{" "}
+          <Link href="/diagram" className="underline underline-offset-4 hover:text-foreground">
+            neural network diagram
+          </Link>
+          .
+        </p>
       </header>
 
       <Config />

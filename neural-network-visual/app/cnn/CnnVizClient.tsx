@@ -129,9 +129,9 @@ export default function CnnVizClient() {
           CNN Visualization: Convolution and Feature Maps
         </h1>
         <p className="max-w-2xl leading-relaxed text-muted-foreground">
-          A convolutional neural network (CNN) sees images through small learnable filters. Step a
-          3×3 kernel across an image below and watch a feature map build cell by cell — then apply
-          ReLU and 2×2 max pooling, the core operations inside a convolutional layer.
+          A convolutional neural network (CNN) sees images through small learnable filters. Use this
+          free online CNN simulator to step a 3×3 kernel across an image and watch a feature map
+          build cell by cell, then apply ReLU and 2×2 max pooling.
         </p>
       </header>
 
