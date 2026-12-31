@@ -16,7 +16,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: 'https://www.nn-visual.com/transformers',
-      lastModified: new Date('2026-12-30'),
+      lastModified: new Date('2026-12-31'),
       changeFrequency: 'weekly',
       priority: 0.8,
     },

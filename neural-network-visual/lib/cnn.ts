@@ -138,3 +138,9 @@ export function maxPool2x2(grid: Grid): Grid {
   }
   return out;
 }
+
+/** Side length of the feature map, or 0 when the kernel does not fit. */
+export function convOutputSize(input: number, kernel: number, stride: number, padding: number): number {
+  const room = input + 2 * padding - kernel;
+  return room < 0 ? 0 : Math.floor(room / stride) + 1;
+}

@@ -4,6 +4,7 @@ import {
   INPUT_DIGITS,
   KERNEL_PRESETS,
   applyRelu,
+  convOutputSize,
   convolve,
   maxPool2x2,
 } from "../lib/cnn";
@@ -92,4 +93,18 @@ test("digit presets and kernels have the expected shapes", () => {
     assert.equal(preset.data.length, 3);
     for (const row of preset.data) assert.equal(row.length, 3);
   }
+});
+
+test("convOutputSize follows floor((n + 2p - k) / s) + 1", () => {
+  assert.equal(convOutputSize(12, 3, 1, 0), 10);
+  assert.equal(convOutputSize(224, 7, 2, 3), 112);
+  assert.equal(convOutputSize(28, 5, 1, 2), 28);
+  assert.equal(convOutputSize(6, 3, 2, 0), 2);
+  assert.equal(convOutputSize(2, 5, 1, 0), 0);
+});
+
+test("the worked example on the CNN page adds up", () => {
+  const patch = [[0, 0, 1], [0, 1, 1], [0, 1, 1]];
+  const sobelX = KERNEL_PRESETS.find((preset) => preset.id === "vertical")!.data;
+  assert.deepEqual(convolve(patch, sobelX), [[4]]);
 });

@@ -11,6 +11,7 @@ import {
   maxPool2x2,
 } from "@/lib/cnn";
 import { CNN_FAQS } from "./faqs";
+import { OutputSizeCalculator } from "./OutputSizeCalculator";
 
 function clamp(value: number, lo = 0, hi = 1) {
   return Math.max(lo, Math.min(hi, value));
@@ -39,6 +40,14 @@ const uncomputedStyle: CSSProperties = {
   background: "#f8fafc",
   border: "1px solid #e2e8f0",
 };
+
+// One 3×3 patch on the left edge of a stroke, read by the vertical-edge kernel.
+const EXAMPLE_PATCH = [
+  [0, 0, 1],
+  [0, 1, 1],
+  [0, 1, 1],
+];
+const EXAMPLE_KERNEL = KERNEL_PRESETS[0].data;
 
 const CNN_STEPS = [
   {
@@ -424,6 +433,57 @@ export default function CnnVizClient() {
           between the vertical-edge and horizontal-edge filters above to see the same digit produce
           two different feature maps.
         </p>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold tracking-tight">Convolution Example, Step by Step</h2>
+        <p className="max-w-3xl leading-relaxed text-muted-foreground">
+          One cell of a feature map takes nine multiplications and one sum. Here the vertical-edge
+          kernel reads a patch where the image goes from dark (0) on the left to bright (1) on the
+          right.
+        </p>
+        <div className="flex flex-wrap items-center gap-4">
+          {[
+            { label: "Image patch", grid: EXAMPLE_PATCH },
+            { label: "Kernel", grid: EXAMPLE_KERNEL },
+          ].map(({ label, grid }) => (
+            <figure key={label} className="space-y-1">
+              <figcaption className="text-xs font-medium text-muted-foreground">{label}</figcaption>
+              <div className="grid grid-cols-3 gap-1">
+                {grid.flat().map((value, index) => (
+                  <span
+                    key={index}
+                    className="flex h-10 w-10 items-center justify-center rounded-md font-mono text-sm"
+                    style={kernelCellStyle(value)}
+                  >
+                    {value}
+                  </span>
+                ))}
+              </div>
+            </figure>
+          ))}
+        </div>
+        <ol className="max-w-3xl list-decimal space-y-1 pl-5 leading-relaxed text-muted-foreground">
+          <li>Multiply each pixel by the kernel number in the same position.</li>
+          <li>Top row: 0×(−1) + 0×0 + 1×1 = 1.</li>
+          <li>Middle row: 0×(−2) + 1×0 + 1×2 = 2.</li>
+          <li>Bottom row: 0×(−1) + 1×0 + 1×1 = 1.</li>
+          <li>Add them up: 1 + 2 + 1 = 4. That is one cell of the feature map.</li>
+        </ol>
+        <p className="max-w-3xl leading-relaxed text-muted-foreground">
+          On a patch where every pixel is the same, the positive and negative sides cancel and the
+          answer is 0. That is why this kernel responds to vertical edges.
+        </p>
+      </section>
+
+      <section className="space-y-4">
+        <h2 className="text-2xl font-semibold tracking-tight">CNN Output Size Calculator</h2>
+        <p className="max-w-3xl leading-relaxed text-muted-foreground">
+          Stride is how many cells the kernel moves each step; a stride of 2 roughly halves the map.
+          Padding adds a border of zeros, so the kernel can also center on edge pixels. A 3×3 kernel
+          with stride 1 and padding 1 keeps the size the same.
+        </p>
+        <OutputSizeCalculator />
       </section>
 
       <section className="space-y-4">

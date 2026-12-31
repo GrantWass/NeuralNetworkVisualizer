@@ -5,6 +5,7 @@ import Link from "next/link";
 import { TransformerArchitectureViz, type VizExample } from "@/components/transformer/TransformerArchitectureViz";
 import { runGPT2Inference } from "@/lib/gpt2-live-inference";
 import { FaqSection } from "@/components/FaqSection";
+import { Gpt2SizeSection } from "./Gpt2SizeSection";
 import { TRANSFORMER_FAQS } from "./faqs";
 import ContactInfo from "../contact";
 
@@ -612,6 +613,8 @@ export default function TransformersClient() {
         </p>
       </section>
 
+      <Gpt2SizeSection />
+
       {/* ── Scale ── */}
       <section className="space-y-4">
         <h2 className="text-xl font-semibold">What Changes With Scale</h2>
@@ -634,7 +637,7 @@ export default function TransformersClient() {
               </thead>
               <tbody>
                 {[
-                  { model: "GPT-2",      params: "117M",  layers: "12",   heads: "12", ctx: "1,024" },
+                  { model: "GPT-2",      params: "124M",  layers: "12",   heads: "12", ctx: "1,024" },
                   { model: "GPT-3",      params: "175B",  layers: "96",   heads: "96", ctx: "2,048" },
                   { model: "Llama 3 8B", params: "8B",    layers: "32",   heads: "32", ctx: "8,192" },
                   { model: "GPT-4",      params: "~1.8T", layers: "~120", heads: "—",  ctx: "128k"  },
@@ -655,7 +658,7 @@ export default function TransformersClient() {
           <div className="space-y-2 min-w-0 flex-1 max-w-sm">
             <p className="text-xs font-medium text-muted-foreground">Training data · tokens (log scale)</p>
             {[
-              { model: "GPT-2",      tokens: "~40B",  logPct: 38,  est: false },
+              { model: "GPT-2",      tokens: "~10B",  logPct: 23,  est: true  },
               { model: "GPT-3",      tokens: "~300B", logPct: 59,  est: false },
               { model: "Llama 3 8B", tokens: "~15T",  logPct: 100, est: false },
               { model: "GPT-4",      tokens: "~13T",  logPct: 98,  est: true  },
